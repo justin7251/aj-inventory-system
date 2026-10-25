@@ -20,6 +20,8 @@ import { BarcodeFormat } from '@zxing/library'; // Reverted path
 export class BarcodeScannerComponent {
   @Output() scanSuccess = new EventEmitter<string>();
 
+  cameraMessage = '';
+
   allowedFormats = [
     BarcodeFormat.CODE_128,
     BarcodeFormat.EAN_13,
@@ -38,6 +40,16 @@ export class BarcodeScannerComponent {
 
   onScanError(error: Error): void {
     console.error('Barcode scanning error:', error);
+  }
+
+  onCamerasNotFound(): void {
+    this.cameraMessage = 'No camera was found.';
+  }
+
+  onPermissionResponse(granted: boolean): void {
+    if (!granted) {
+      this.cameraMessage = 'Allow camera access to scan a barcode.';
+    }
   }
 
   closeDialog(): void {

@@ -2,7 +2,8 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { HttpClientModule } from '@angular/common/http';
-import { ReactiveFormsModule } from '@angular/forms'; // Import ReactiveFormsModule
+import { ReactiveFormsModule } from '@angular/forms';
+import { MatSelectModule } from '@angular/material/select';
 
 import { SharedModule } from '../../shared/shared.module';
 
@@ -44,7 +45,8 @@ const routes: Routes = [
     CommonModule,
     RouterModule.forChild(routes),
     HttpClientModule, // For services that use HttpClient
-    ReactiveFormsModule, // Add for form functionalities in new components
+    ReactiveFormsModule,
+    MatSelectModule,
     SharedModule      // For Material components and other shared UI elements
   ],
   providers: [

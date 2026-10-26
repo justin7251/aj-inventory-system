@@ -1,83 +1,105 @@
 import { Injectable } from '@angular/core';
-import { Firestore, collection, addDoc, doc, updateDoc, collectionData, query, where, serverTimestamp, runTransaction, DocumentReference, deleteDoc } from '@angular/fire/firestore'; // Added deleteDoc
+import { Firestore, addDoc, collection, deleteDoc, doc, getDocs, increment, runTransaction, serverTimestamp, updateDoc, where } from '@angular/fire/firestore';
+import { Observable } from 'rxjs';
 import { Product } from '../model/product.model';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { InventoryDataService } from './inventory-data.service';
 
-// Interface for the data expected by updateProductUponRestock
 export interface ProductRestockData {
   product_no: string;
   product_name: string;
   color?: string;
   quantity: number;
-  price: number;        // This is the cost price for the restock
+  price: number;
   product_type?: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class ProductService {
-  constructor(public firestore: Firestore) {}
+  constructor(private firestore: Firestore, private inventoryData: InventoryDataService) {}
 
-  /* Create Product */
-  addProduct(product: Product) {
-    const productsCollection = collection(this.firestore, 'products');
-    return addDoc(productsCollection, {
-      ...product,
-      quantity: +product.quantity,
-      price: +product.price,
-      costPrice: +product.costPrice, // Add costPrice
-      created_date: serverTimestamp() // Use serverTimestamp
+  async addProduct(product: Product) {
+    const userId = await this.inventoryData.requireUserId();
+    const { id, ...fields } = product;
+    const productNo = product.product_no.trim();
+    const name = product.product_name.trim();
+    const quantity = Number(product.quantity);
+    const price = Number(product.price);
+    const costPrice = Number(product.costPrice ?? 0);
+    if (!productNo || !name || !Number.isSafeInteger(quantity) || quantity < 0 ||
+        !Number.isFinite(price) || price < 0 || !Number.isFinite(costPrice) || costPrice < 0) {
+      throw new Error('Enter a valid SKU, name, whole stock quantity, and nonnegative prices.');
+    }
+    return addDoc(collection(this.firestore, 'products'), {
+      ...fields,
+      userId,
+      product_no: productNo,
+      product_name: name,
+      quantity,
+      price,
+      costPrice,
+      created_date: serverTimestamp(),
     });
   }
 
   async updateProductUponRestock(stock: ProductRestockData) {
-    const productsCollectionRef = collection(this.firestore, 'products');
-    const q = query(productsCollectionRef, where('product_no', "==", stock.product_no));
-
-    const querySnapshot = await firstValueFrom(collectionData(q, { idField: 'id' }).pipe(map(results => results)));
-
-    if (querySnapshot.length > 0) {
-      const existingProductDoc = querySnapshot[0];
-      const productDocRef = doc(this.firestore, 'products', existingProductDoc.id);
-      const old_quantity = (existingProductDoc as Product).quantity;
-      // Update costPrice and quantity
-      return updateDoc(productDocRef, {
-        quantity: +stock.quantity + +old_quantity,
-        costPrice: +stock.price // stock.price is the new costPrice
-        // Selling price is not changed here as per requirements
-      });
-    } else {
-      // Add new product with costPrice and calculated selling price
-      return addDoc(productsCollectionRef, {
-        product_no: stock.product_no,
-        product_name: stock.product_name,
-        color: stock.color,
-        costPrice: +stock.price, // stock.price is the costPrice
-        price: (+stock.price * 120 / 100), // Calculate selling price
-        quantity: +stock.quantity,
-        created_date: serverTimestamp(), // Use serverTimestamp
-        product_type: stock.product_type || ''
+    const userId = await this.inventoryData.requireUserId();
+    const products = await getDocs(this.inventoryData.ownedQuery('products', userId, where('product_no', '==', stock.product_no)));
+    const product = products.docs[0];
+    if (product) {
+      return updateDoc(product.ref, {
+        quantity: increment(Number(stock.quantity)),
+        costPrice: Number(stock.price),
       });
     }
+
+    return this.addProduct({
+      ...stock,
+      color: stock.color ?? '',
+      product_type: stock.product_type ?? '',
+      costPrice: Number(stock.price),
+      price: Number(stock.price) * 1.2,
+    });
   }
 
-  /* Get Product list */
+  async addStock(sku: string, quantity: number): Promise<void> {
+    if (!sku.trim() || !Number.isSafeInteger(quantity) || quantity <= 0) {
+      throw new Error('Enter a product SKU and a positive whole quantity.');
+    }
+    const userId = await this.inventoryData.requireUserId();
+    const products = await getDocs(this.inventoryData.ownedQuery('products', userId, where('product_no', '==', sku.trim())));
+    if (products.size !== 1) {
+      throw new Error('The SKU must match exactly one catalog product.');
+    }
+    const productRef = products.docs[0].ref;
+    const restockRef = doc(collection(this.firestore, 'restock'));
+    await runTransaction(this.firestore, async transaction => {
+      const product = await transaction.get(productRef);
+      const data = product.data();
+      const stock = Number(data?.quantity);
+      if (!data || data.deleted || !Number.isSafeInteger(stock) || !Number.isSafeInteger(stock + quantity)) {
+        throw new Error('The product or its stock count is unavailable.');
+      }
+      transaction.update(productRef, { quantity: stock + quantity });
+      transaction.set(restockRef, {
+        userId,
+        product_no: data.product_no,
+        product_name: data.product_name,
+        quantity,
+        price: Number(data.costPrice) || 0,
+        created_date: serverTimestamp(),
+      });
+    });
+  }
+
   getAllProducts(): Observable<Product[]> {
-    const productsCollectionRef = collection(this.firestore, 'products');
-    return collectionData(productsCollectionRef, { idField: 'id' }) as Observable<Product[]>;
+    return this.inventoryData.list<Product>('products');
   }
 
-  /* Get Low Stock Products */
   getLowStockProducts(threshold: number): Observable<Product[]> {
-    const productsCollectionRef = collection(this.firestore, 'products');
-    const q = query(productsCollectionRef, where('quantity', '<=', threshold));
-    return collectionData(q, { idField: 'id' }) as Observable<Product[]>;
+    return this.inventoryData.list<Product>('products', where('quantity', '<=', threshold));
   }
 
-  /* Delete Product */
-  deleteProduct(collectionName: string, id: string) { // Added collectionName for consistency, though it's always 'products' here
-    const productDocRef = doc(this.firestore, collectionName, id); // Use collectionName
-    return deleteDoc(productDocRef); // deleteDoc is not imported, need to import it
+  deleteProduct(collectionName: string, id: string): Promise<void> {
+    return deleteDoc(doc(this.firestore, collectionName, id));
   }
 }

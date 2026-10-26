@@ -1,26 +1,25 @@
 import { Injectable } from '@angular/core';
-import { Firestore, collection, addDoc, collectionData, serverTimestamp } from '@angular/fire/firestore';
-import { Restock } from '../model/restock.model';
+import { Firestore, addDoc, collection, serverTimestamp } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
+import { Restock } from '../model/restock.model';
+import { InventoryDataService } from './inventory-data.service';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class RestockService {
-  constructor(public firestore: Firestore) {}
+  constructor(private firestore: Firestore, private inventoryData: InventoryDataService) {}
 
-  addRestockTransaction(stock: Restock) {
-    const restockCollection = collection(this.firestore, 'restock');
-    return addDoc(restockCollection, {
+  async addRestockTransaction(stock: Restock) {
+    const userId = await this.inventoryData.requireUserId();
+    return addDoc(collection(this.firestore, 'restock'), {
       ...stock,
-      quantity: +stock.quantity,
-      price: +stock.price, // This is cost price for the restock batch
-      created_date: serverTimestamp()
+      userId,
+      quantity: Number(stock.quantity),
+      price: Number(stock.price),
+      created_date: serverTimestamp(),
     });
   }
 
   getRestockHistory(): Observable<Restock[]> {
-    const restockCollectionRef = collection(this.firestore, 'restock');
-    return collectionData(restockCollectionRef, { idField: 'id' }) as Observable<Restock[]>;
+    return this.inventoryData.list<Restock>('restock');
   }
 }

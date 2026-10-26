@@ -1,121 +1,136 @@
 import { Injectable } from '@angular/core';
-import { Firestore, collection, addDoc, doc, updateDoc, collectionData, query, where, orderBy, serverTimestamp, Timestamp, DocumentReference } from '@angular/fire/firestore'; // Added DocumentReference
-import { Observable, firstValueFrom } from 'rxjs'; // Added firstValueFrom
+import { Firestore, DocumentReference, DocumentData, collection, doc, getDoc, getDocs, runTransaction, serverTimestamp, updateDoc, where, writeBatch } from '@angular/fire/firestore';
+import { Observable, map } from 'rxjs';
 import { PackingItem, PackingStatus } from '../model/packing-item.model';
-import { InventoryManagementService } from '../../services/inventory-management.service'; // Added
+import { InventoryDataService } from './inventory-data.service';
 
-@Injectable({
-  providedIn: 'root'
-})
+export type NewPackingItem = Omit<PackingItem, 'id' | 'creationDate' | 'lastUpdateDate'>;
+
+@Injectable({ providedIn: 'root' })
 export class PackingQueueService {
-  private packingQueueCollection = collection(this.firestore, 'packingQueue');
+  constructor(private firestore: Firestore, private inventoryData: InventoryDataService) {}
 
-  constructor(
-    private firestore: Firestore,
-    private inventoryService: InventoryManagementService // Added
-    ) {}
+  async addItemToPackingQueue(item: NewPackingItem): Promise<DocumentReference<PackingItem>> {
+    const userId = await this.inventoryData.requireUserId();
+    const batch = writeBatch(this.firestore);
+    const reference = this.stageItem(batch, userId, item);
+    await batch.commit();
+    return reference;
+  }
 
-  /**
-   * Adds a new item to the packing queue in Firestore.
-   * @param item - The partial PackingItem object to add (without id, creationDate, lastUpdateDate, as these are set by service/server).
-   * @returns A Promise resolving with the DocumentReference of the newly created packing item.
-   */
-  async addItemToPackingQueue(item: Omit<PackingItem, 'id' | 'creationDate' | 'lastUpdateDate'>): Promise<DocumentReference<PackingItem>> {
-    const docData: Omit<PackingItem, 'id'> = {
+  stageItem(batch: { set(ref: DocumentReference, fields: DocumentData): unknown }, userId: string, item: NewPackingItem): DocumentReference<PackingItem> {
+    const reference = doc(collection(this.firestore, 'packingQueue'));
+    batch.set(reference, {
       ...item,
-      status: item.status || 'pending', // Default status to 'pending' if not provided
-      creationDate: serverTimestamp() as Timestamp, // Firestore will set this
-      lastUpdateDate: serverTimestamp() as Timestamp,
-    };
-    // Type assertion needed as addDoc expects DocumentData, not specific types with serverTimestamp
-    return addDoc(this.packingQueueCollection, docData as any) as Promise<DocumentReference<PackingItem>>;
+      userId,
+      status: item.status || 'pending',
+      creationDate: serverTimestamp(),
+      lastUpdateDate: serverTimestamp(),
+    });
+    return reference as DocumentReference<PackingItem>;
   }
 
-  /**
-   * Retrieves all packing items with 'pending' status, ordered by creation date.
-   * @returns An Observable array of PackingItem objects.
-   */
   getPendingPackingItems(): Observable<PackingItem[]> {
-    const q = query(
-      this.packingQueueCollection,
-      where('status', '==', 'pending'),
-      orderBy('creationDate', 'asc')
+    return this.inventoryData.list<PackingItem>('packingQueue', where('status', '==', 'pending')).pipe(
+      map(items => items.sort((a, b) => this.creationTime(a) - this.creationTime(b)))
     );
-    return collectionData(q, { idField: 'id' }) as Observable<PackingItem[]>;
   }
 
-  /**
-   * Retrieves all packing items regardless of status, ordered by creation date.
-   * @returns An Observable array of PackingItem objects.
-   */
   getAllPackingItems(): Observable<PackingItem[]> {
-    const q = query(
-      this.packingQueueCollection,
-      orderBy('creationDate', 'desc')
+    return this.inventoryData.list<PackingItem>('packingQueue').pipe(
+      map(items => items.sort((a, b) => this.creationTime(b) - this.creationTime(a)))
     );
-    return collectionData(q, { idField: 'id' }) as Observable<PackingItem[]>;
   }
 
+  private creationTime(item: PackingItem): number {
+    return item.creationDate?.toMillis() ?? 0;
+  }
 
-  /**
-   * Updates the status of a specific packing item and triggers stock adjustment if applicable.
-   * @param itemId The ID of the packing item to update.
-   * @param status The new status to set.
-   * @param itemDetails The full PackingItem object, required for stock adjustments if status is 'packed'.
-   * @returns A Promise that resolves when the update is complete.
-   */
-  async updatePackingItemStatus(
-    itemId: string,
-    status: PackingStatus,
-    itemDetails?: PackingItem // Optional for statuses not requiring stock change, but required for 'packed'
-  ): Promise<void> {
-    const itemDocRef = doc(this.firestore, 'packingQueue', itemId);
+  async updatePackingItemStatus(itemId: string, status: PackingStatus): Promise<void> {
+    const itemRef = doc(this.firestore, 'packingQueue', itemId);
+    const productRef = status === 'packed' ? await this.findProductForPacking(itemRef) : undefined;
 
-    const updateData: Partial<PackingItem> = {
-      status: status,
-      lastUpdateDate: serverTimestamp() as Timestamp
-    };
-
-    if (status === 'packed') {
-      updateData.packedDate = serverTimestamp() as Timestamp;
-      if (itemDetails && itemDetails.productId && itemDetails.warehouseId && itemDetails.quantityToPack > 0) {
-        try {
-          // Ensure quantityToPack is negative for decrementing stock
-          const quantityChange = -Math.abs(itemDetails.quantityToPack);
-          this.inventoryService.updateStock(itemDetails.productId, itemDetails.warehouseId, quantityChange);
-          console.log(`Stock updated for SKU ${itemDetails.productId} in warehouse ${itemDetails.warehouseId} by ${quantityChange}`);
-        } catch (stockError) {
-          console.error(`Failed to update stock for item ${itemId} (SKU: ${itemDetails.productId}, Warehouse: ${itemDetails.warehouseId}):`, stockError);
-          // Consider how to handle this error:
-          // - Revert status update (complex, might need transaction)
-          // - Log for manual correction (simpler for now)
-          // - Throw error to let caller decide
-          // For now, just logging. The status update will proceed.
-        }
-      } else {
-         console.warn(`Skipping stock update for item ${itemId} marked as 'packed' due to missing itemDetails or invalid data for stock adjustment. ItemDetails received:`, itemDetails);
+    await runTransaction(this.firestore, async transaction => {
+      const snapshot = await transaction.get(itemRef);
+      if (!snapshot.exists()) {
+        throw new Error('Packing item no longer exists.');
       }
-    } else if (status === 'shipped') {
-      updateData.shippedDate = serverTimestamp() as Timestamp;
-      // If stock is decremented at 'shipped' instead of 'packed', the logic would be here.
-      // For now, assuming stock is decremented when 'packed'.
-    }
+      const item = snapshot.data() as PackingItem;
+      if (item.status === status) {
+        return;
+      }
 
-    return updateDoc(itemDocRef, updateData as any); // Type assertion for serverTimestamp
+      if (item.status === 'shipped' || (item.status === 'packed' && status !== 'shipped')) {
+        throw new Error('Packed items can only move to shipped. Shipped items are final.');
+      }
+
+      const timestamps = { lastUpdateDate: serverTimestamp() };
+      const orderRef = doc(this.firestore, 'orders', item.orderId);
+      const order = status === 'packed' || status === 'shipped' ? await transaction.get(orderRef) : undefined;
+      const siblingIds: string[] = order?.data()?.packingItemIds ?? [];
+      const siblings = status === 'shipped' && siblingIds.includes(itemId)
+        ? await Promise.all(siblingIds.filter(id => id !== itemId).map(id =>
+            transaction.get(doc(this.firestore, 'packingQueue', id))))
+        : undefined;
+      if (status === 'packed') {
+        if (item.status !== 'pending' && item.status !== 'on_hold') {
+          throw new Error('Only pending or held items can be packed.');
+        }
+        if (!productRef || !Number.isSafeInteger(item.quantityToPack) || item.quantityToPack <= 0) {
+          throw new Error('Packing requires a catalog product and a positive whole quantity.');
+        }
+        const product = await transaction.get(productRef);
+        const stock = Number(product.data()?.quantity);
+        if (!order.exists() || !product.exists() || product.data()?.product_no !== item.productId ||
+            (item.catalogProductId && item.catalogProductId !== productRef.id)) {
+          throw new Error('The original order or catalog product is unavailable.');
+        }
+        if (!Number.isSafeInteger(stock) || stock < item.quantityToPack) {
+          throw new Error('There is insufficient stock to pack this item.');
+        }
+        transaction.update(productRef, { quantity: stock - item.quantityToPack });
+        transaction.update(itemRef, { ...timestamps, status, packedDate: serverTimestamp() });
+        if (order.data().status === 'Pending' || !order.data().status) {
+          transaction.update(orderRef, { status: 'Processing', update_date: serverTimestamp() });
+        }
+        return;
+      }
+
+      if (status === 'shipped' && item.status !== 'packed') {
+        throw new Error('Pack this item before marking it shipped.');
+      }
+      if (siblings?.every(sibling => sibling.data()?.status === 'shipped') && order.data().status !== 'Delivered') {
+        transaction.update(orderRef, { status: 'Shipped', update_date: serverTimestamp() });
+      }
+      transaction.update(itemRef, status === 'shipped'
+        ? { ...timestamps, status, shippedDate: serverTimestamp() }
+        : { ...timestamps, status });
+    });
   }
 
-  /**
-   * Updates specific fields of a packing item.
-   * @param itemId The ID of the packing item to update.
-   * @param updates An object containing the fields to update.
-   * @returns A Promise that resolves when the update is complete.
-   */
-  async updatePackingItem(itemId: string, updates: Partial<Omit<PackingItem, 'id' | 'creationDate'>>): Promise<void> {
-    const itemDocRef = doc(this.firestore, 'packingQueue', itemId);
-    const updateData = {
-      ...updates,
-      lastUpdateDate: serverTimestamp() as Timestamp
-    };
-    return updateDoc(itemDocRef, updateData as any); // Type assertion for serverTimestamp
+  updatePackingItem(itemId: string, updates: Pick<Partial<PackingItem>, 'notes' | 'priority' | 'packerAssigned'>): Promise<void> {
+    return updateDoc(doc(this.firestore, 'packingQueue', itemId), {
+      ...(updates.notes === undefined ? {} : { notes: updates.notes }),
+      ...(updates.priority === undefined ? {} : { priority: updates.priority }),
+      ...(updates.packerAssigned === undefined ? {} : { packerAssigned: updates.packerAssigned }),
+      lastUpdateDate: serverTimestamp(),
+    });
+  }
+
+  private async findProductForPacking(itemRef: DocumentReference): Promise<DocumentReference | undefined> {
+    const snapshot = await getDoc(itemRef);
+    const item = snapshot.data() as PackingItem | undefined;
+    if (!item || item.status === 'packed') {
+      return undefined;
+    }
+    if (item.catalogProductId) {
+      return doc(this.firestore, 'products', item.catalogProductId);
+    }
+    const userId = await this.inventoryData.requireUserId();
+    const products = await getDocs(this.inventoryData.ownedQuery('products', userId, where('product_no', '==', item.productId)));
+    if (products.size !== 1) {
+      throw new Error('This packing item must match exactly one catalog product.');
+    }
+    return products.docs[0].ref;
   }
 }

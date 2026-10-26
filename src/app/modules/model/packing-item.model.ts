@@ -7,6 +7,7 @@ export interface PackingItem {
   orderId: string; // Reference to the original order
   externalOrderId?: string; // Optional: ID from the external system (e.g., eBay order ID)
 
+  catalogProductId?: string;
   productId: string; // Reference to the product in our system
   productSku?: string; // Optional: SKU from the external system / product master
   productName: string;

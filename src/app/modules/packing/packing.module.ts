@@ -1,7 +1,8 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
-import { FormsModule } from '@angular/forms'; // For potential ngModel use if adding filters/forms
+import { FormsModule } from '@angular/forms';
+import { MatSelectModule } from '@angular/material/select';
 
 import { PackingListComponent } from './packing-list/packing-list.component';
 import { SharedModule } from '../../shared/shared.module'; // For Material components
@@ -23,6 +24,7 @@ const routes: Routes = [
     CommonModule,
     RouterModule.forChild(routes),
     FormsModule,
+    MatSelectModule,
     SharedModule // For Material table, buttons, select, etc.
   ]
 })

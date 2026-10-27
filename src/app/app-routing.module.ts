@@ -8,7 +8,6 @@ import { PurchaseComponent } from './modules/purchase/purchase.component';
 import { ItemsComponent } from './modules/items/items.component';
 import { ProductFormComponent } from './modules/product-form/product-form.component';
 import { OrderFormComponent } from './modules/order-form/order-form.component';
-import { OrderEditComponent } from './modules/order-edit/order-edit.component';
 import { LoginComponent } from './components/login/login.component'; // Import LoginComponent
 import { AuthGuard } from './guards/auth.guard'; // Import AuthGuard
 
@@ -27,7 +26,7 @@ const routes: Routes = [
       { path: 'purchase', component: PurchaseComponent },
       { path: 'product_form', component: ProductFormComponent },
       { path: 'order_form', component: OrderFormComponent },
-      { path: 'order_edit/:id', component: OrderEditComponent },
+      { path: 'order_edit/:id', component: OrderFormComponent },
       {
         path: 'integrations',
         loadChildren: () => import('./modules/integrations/integrations.module').then(m => m.IntegrationsModule)

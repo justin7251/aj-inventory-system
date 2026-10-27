@@ -14,7 +14,8 @@ export class ProductFormComponent implements OnInit {
   productForm: UntypedFormGroup;
   ProductType: any = ['Paperback', 'Case binding', 'Perfect binding', 'Saddle stitch binding', 'Spiral binding'];
   errorMessage: string = '';
-  successMessage: string = '';
+  successMessage = '';
+  saving = false;
 
   constructor(
     public fb: UntypedFormBuilder,
@@ -31,9 +32,9 @@ export class ProductFormComponent implements OnInit {
       product_no: ['', [Validators.required]],
       product_name: ['', [Validators.required]],
       color: ['', [Validators.required]],
-      quantity: ['', [Validators.required]],
-      price: ['', [Validators.required]],
-      costPrice: ['', [Validators.required]],
+      quantity: [0, [Validators.required, Validators.min(0)]],
+      price: ['', [Validators.required, Validators.min(0)]],
+      costPrice: ['', [Validators.required, Validators.min(0)]],
       barcode: [''] // Added barcode form control
     });
   }
@@ -54,35 +55,25 @@ export class ProductFormComponent implements OnInit {
     return this.productForm.controls[controlName].hasError(errorName);
   }
   
-  /* Date */
-/*  formatDate(e) {
-    var convertDate = new Date(e.target.value).toISOString().substring(0, 10);
-    this.productForm.get('publication_date').setValue(convertDate, {
-      onlyself: true
-    })
-  }*/
-
-  /* Reset form */
-  resetForm() {
-    this.productForm.reset();
-    Object.keys(this.productForm.controls).forEach(key => {
-      this.productForm.controls[key].setErrors(null)
-    });
+  resetForm(): void {
+    this.productForm.reset({ quantity: 0, barcode: '' });
   }
 
-  /* Add Product */
-  addProduct() {
-    if (this.productForm.valid && this.productForm.value) {
-      // Changed db.AddProduct to productService.addProduct
-		this.productService.addProduct(this.productForm.value).then(res => {
-        this.errorMessage = "";
-        this.successMessage = "Record has been created";
-      }, err => {
-        console.log(err);
-        this.errorMessage = err.message;
-        this.successMessage = "";
-      })
-  		this.resetForm();
+  async addProduct(): Promise<void> {
+    if (this.productForm.invalid || this.saving) {
+      return;
+    }
+    this.saving = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+    try {
+      await this.productService.addProduct(this.productForm.value);
+      this.resetForm();
+      this.successMessage = 'Product created.';
+    } catch (error) {
+      this.errorMessage = error instanceof Error ? error.message : 'Unable to create the product.';
+    } finally {
+      this.saving = false;
     }
   }
 }

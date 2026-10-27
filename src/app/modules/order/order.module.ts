@@ -4,19 +4,18 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { OrderComponent } from './order.component';
 import { OrderFormComponent } from '../order-form/order-form.component';
-import { OrderEditComponent } from '../order-edit/order-edit.component';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatCardModule } from '@angular/material/card';
 
 @NgModule({
   declarations: [
     OrderComponent,
-    OrderFormComponent,
-    OrderEditComponent
+    OrderFormComponent
   ],
   imports: [
     CommonModule,
@@ -28,12 +27,12 @@ import { MatCardModule } from '@angular/material/card';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatCardModule
+    MatCardModule,
+    MatSelectModule
   ],
   exports: [
     OrderComponent,
-    OrderFormComponent,
-    OrderEditComponent
+    OrderFormComponent
   ]
 })
 export class OrderModule { }

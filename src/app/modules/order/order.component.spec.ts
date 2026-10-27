@@ -1,5 +1,8 @@
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { of } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { OrderService } from '../services/order.service';
 import { OrderComponent } from './order.component';
 
 describe('OrderComponent', () => {
@@ -8,7 +11,11 @@ describe('OrderComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ OrderComponent ]
+      declarations: [ OrderComponent ],
+      providers: [
+        { provide: OrderService, useValue: { getAllOrders: () => of([]) } },
+        { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
+      ]
     })
     .compileComponents();
   }));

@@ -5,8 +5,9 @@
       <h1 class="mat-h1">Inventory</h1>
     </div>
     <div class="button-group">
+      <a mat-flat-button routerLink="/product_form">Add product</a>
       <button mat-flat-button color="primary" (click)="openBarcodeScanner()">Scan Barcode</button>
-      <button mat-stroked-button (click)="clearFilter()" *ngIf="filteredTableData.length !== tableData.length">Clear Filter</button>
+      <button mat-stroked-button (click)="clearFilter()" *ngIf="barcodeFilter">Clear Filter</button>
     </div>
   </header>
 
@@ -25,6 +26,7 @@
     </mat-card>
   </div>
 
+  <p *ngIf="loadError" role="alert">The product catalog could not be loaded.</p>
   <mat-card class="table-shell">
     <app-widget-table [tableData]="filteredTableData" [columnHeader]="columnHeader"></app-widget-table>
   </mat-card>

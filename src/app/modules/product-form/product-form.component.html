@@ -71,7 +71,7 @@
       <!-- Submit & Reset -->
       <div class="full-wrapper button-wrapper">
         <div class="button-wrapper">
-          <button mat-flat-button color="primary">Add to Stock</button>
+          <button mat-flat-button type="submit" color="primary" [disabled]="saving">Save product</button>
           <!-- <button mat-flat-button color="war" (click)="resetForm()">Clear</button> -->
         </div>
       </div>

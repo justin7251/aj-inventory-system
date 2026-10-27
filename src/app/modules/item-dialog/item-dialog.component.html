@@ -1,1 +1,13 @@
-<p>item-dialog works!</p>
+<h2 mat-dialog-title>Order items</h2>
+<mat-dialog-content>
+  <p *ngIf="!items?.length">This order has no line items.</p>
+  <ul *ngIf="items?.length">
+    <li *ngFor="let item of items">
+      {{ item.product_name || item.product_no }} ({{ item.product_no }})
+      &middot; {{ item.quantity }} &times; {{ item.item_cost | number:"1.2-2" }}
+    </li>
+  </ul>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>

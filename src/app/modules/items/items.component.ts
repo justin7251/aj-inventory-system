@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProductService } from '../services/product.service'; // Changed ItemService to ProductService
 import { Product } from '../model/product.model';
 import { MatDialog } from '@angular/material/dialog';
@@ -11,6 +12,9 @@ import { BarcodeScannerComponent } from '../../shared/components/barcode-scanner
   styleUrls: ['./items.component.scss']
 })
 export class ItemsComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  barcodeFilter = '';
+  loadError = false;
   tableData: Product[] = [];
   filteredTableData: Product[] = [];
   displayedColumns: string[] = [
@@ -28,11 +32,12 @@ export class ItemsComponent implements OnInit {
   constructor(private productService: ProductService, public dialog: MatDialog) { } // Changed itemService to productService
 
   ngOnInit() {
-    // Changed itemService.getProductList to productService.getAllProducts
-    this.productService.getAllProducts().subscribe(products => {
-      // Adjusted mapping assuming getAllProducts returns Product[] directly
-      this.tableData = products.map(product => product);
-      this.filteredTableData = [...this.tableData]; // Initialize filtered data
+    this.productService.getAllProducts().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: products => {
+        this.tableData = products.filter(product => !product.deleted);
+        this.filterProductsByBarcode(this.barcodeFilter);
+      },
+      error: () => this.loadError = true,
     });
   }
 
@@ -49,6 +54,7 @@ export class ItemsComponent implements OnInit {
   }
 
   filterProductsByBarcode(barcode: string): void {
+    this.barcodeFilter = barcode;
     if (!barcode) {
       this.filteredTableData = [...this.tableData];
       return;
@@ -57,7 +63,7 @@ export class ItemsComponent implements OnInit {
   }
   
   clearFilter(): void {
-    this.filteredTableData = [...this.tableData];
+    this.filterProductsByBarcode('');
   }
 
   get visibleStock(): number {

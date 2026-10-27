@@ -1,8 +1,10 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Observable, Subscription } from 'rxjs';
+import { Component } from '@angular/core';
+import { Observable, catchError, of } from 'rxjs';
 import { PackingItem, PackingStatus } from '../../model/packing-item.model';
 import { PackingQueueService } from '../../services/packing-queue.service';
-import { MatSnackBar } from '@angular/material/snack-bar'; // For user feedback
+import { MatSelect } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ProductService } from '../../services/product.service';
 
 @Component({
   
@@ -10,7 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar'; // For user feedback
   templateUrl: './packing-list.component.html',
   styleUrls: ['./packing-list.component.scss']
 })
-export class PackingListComponent implements OnInit, OnDestroy {
+export class PackingListComponent {
   packingItems$: Observable<PackingItem[]>;
   displayedColumns: string[] = [
     'creationDate',
@@ -22,34 +24,51 @@ export class PackingListComponent implements OnInit, OnDestroy {
     'actions'
   ];
 
-  availableStatuses: PackingStatus[] = ['pending', 'packed', 'shipped', 'on_hold', 'cancelled'];
-
-  private itemSubscription: Subscription | undefined;
+  loadError = false;
+  sku = '';
+  quantity = 1;
+  addingStock = false;
 
   constructor(
     private packingQueueService: PackingQueueService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private products: ProductService
   ) {
-    this.packingItems$ = this.packingQueueService.getAllPackingItems(); // Or getPendingPackingItems() initially
+    this.packingItems$ = this.packingQueueService.getAllPackingItems().pipe(
+      catchError(() => {
+        this.loadError = true;
+        return of([]);
+      })
+    );
   }
 
-  ngOnInit(): void {
-    // Optionally, subscribe here if you need to react to data changes locally
-    // For example, logging or triggering other actions.
-    // this.itemSubscription = this.packingItems$.subscribe(items => {
-    //   console.log('Packing items updated:', items);
-    // });
+  availableStatuses(status: PackingStatus): PackingStatus[] {
+    switch (status) {
+      case 'packed': return ['packed', 'shipped'];
+      case 'shipped': return ['shipped'];
+      case 'cancelled': return ['cancelled', 'pending'];
+      default: return ['pending', 'packed', 'on_hold', 'cancelled'];
+    }
   }
 
-  /**
-   * Updates the status of a given packing item.
-   * Validates if the item ID exists and if the new status is different from the current one.
-   * Calls the `PackingQueueService` to persist the change and uses `MatSnackBar` to show feedback.
-   *
-   * @param item - The `PackingItem` to update.
-   * @param newStatus - The `PackingStatus` to set for the item.
-   */
-  async updateStatus(item: PackingItem, newStatus: PackingStatus): Promise<void> {
+  async addStock(): Promise<void> {
+    if (this.addingStock) {
+      return;
+    }
+    this.addingStock = true;
+    try {
+      await this.products.addStock(this.sku, this.quantity);
+      this.showMessage('Stock added for ' + this.sku.trim() + '.');
+      this.sku = '';
+      this.quantity = 1;
+    } catch (error) {
+      this.showError(error instanceof Error ? error.message : 'Could not add stock.');
+    } finally {
+      this.addingStock = false;
+    }
+  }
+
+  async updateStatus(item: PackingItem, newStatus: PackingStatus, select?: MatSelect): Promise<void> {
     if (!item.id) {
       this.showError('Item ID is missing, cannot update status.');
       return;
@@ -63,6 +82,9 @@ export class PackingListComponent implements OnInit, OnDestroy {
       await this.packingQueueService.updatePackingItemStatus(item.id, newStatus);
       this.showMessage(`Item ${item.productName} (Order: ${item.orderId}) status updated to ${newStatus}.`);
     } catch (error: any) {
+      if (select) {
+        select.value = item.status;
+      }
       this.showError(`Failed to update status for item ${item.productName}: ${error.message || error}`);
       console.error('Error updating packing item status:', error);
     }
@@ -82,10 +104,5 @@ export class PackingListComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.itemSubscription) {
-      this.itemSubscription.unsubscribe();
-    }
-  }
 }
 

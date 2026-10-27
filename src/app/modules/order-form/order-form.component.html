@@ -1,63 +1,38 @@
 <div class="record_form container">
-	<h3 id="record_form_title">Order Details</h3>
-	<form [formGroup]="orderForm" #resetOrderForm="ngForm">
-		<div class="example-container">
-			<mat-form-field>
-				<input matInput placeholder="Customer Full name" formControlName="customer_name">
-			</mat-form-field>
-			<mat-form-field>
-				<input matInput placeholder="Telephone" formControlName="telephone">
-			</mat-form-field>
-			<mat-form-field>
-				<input matInput placeholder="Delivery Address" formControlName="delivery_address">
-			</mat-form-field>
-		</div>
-		<!-- Add Item -->
-		<div class="example-container" formArrayName="items">
-			<label>Purchase Item</label>
-			<div *ngFor="let item of itemForms.controls; let i = index;" [formGroupName]="i" class="form-inline">
-				<mat-form-field>
-					<input matInput placeholder="Product Name" formControlName="name">
-				</mat-form-field>
-				<mat-form-field>
-					<input matInput placeholder="Product Number" formControlName="product_no">
-				</mat-form-field>
-				<mat-form-field>
-					<input matInput placeholder="Product Color" formControlName="color">
-				</mat-form-field>
-				<mat-form-field>
-					<input matInput placeholder="Prodcut Quantity" formControlName="quantity">
-				</mat-form-field>
-				<mat-form-field>
-					<input matInput placeholder="Item Cost" (change)="getTotal()" formControlName="item_cost">
-				</mat-form-field>
-				<button class="btn btn-danger" style="margin-left:20px" (click)="deleteItem(i)"><i class="glyphicon glyphicon-trash"></i>Delete</button>
-			</div>
-			<br>
-			<button class="btn btn-primary" (click)="addItem()"><i class="glyphicon glyphicon-plus"></i>Add Item</button>
-		</div>
-		<div class="example-container">
-			<mat-form-field>
-				<input matInput placeholder="Payment Type" formControlName="payment_type">
-			</mat-form-field>
-			<mat-form-field>
-				<input matInput placeholder="Delivery Cost" formControlName="delivery_cost">
-			</mat-form-field>
-			<mat-form-field>
-				<input matInput placeholder="Discount" formControlName="discount">
-			</mat-form-field>
-			<mat-form-field>
-				<input matInput placeholder="Total Cost" formControlName="total_cost">
-			</mat-form-field>
-		</div>
-		<!-- End Add Item -->
-		<div class="form-group">
-         	 <label class="error">{{errorMessage}}</label>
-          	<label class="success">{{successMessage}}</label>
-		</div>
-		<div class="btn_wrapper">
-			<button type="submit" (click)="onSubmit(orderForm.value)" mat-flat-button color="primary" class="float-left">Submit</button>
-			<button type="submit" (click)="resetForm()" mat-flat-button color="secondary" class="float-left">Cancel</button>
-		</div>
-	</form>
+  <h3 id="record_form_title">{{ isEditMode ? "Edit order" : "Create order" }}</h3>
+  <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
+  <p *ngIf="loading" role="status">Loading order...</p>
+  <form *ngIf="!loading" [formGroup]="orderForm" (ngSubmit)="onSubmit()">
+    <div class="example-container">
+      <mat-form-field><mat-label>Customer name</mat-label><input matInput formControlName="customer_name"></mat-form-field>
+      <mat-form-field><mat-label>Telephone</mat-label><input matInput type="tel" formControlName="telephone"></mat-form-field>
+      <mat-form-field><mat-label>Delivery address</mat-label><input matInput formControlName="delivery_address"></mat-form-field>
+    </div>
+    <div formArrayName="items">
+      <div *ngFor="let item of itemForms.controls; let i = index" [formGroupName]="i" class="form-inline">
+        <mat-form-field>
+          <mat-label>Product</mat-label>
+          <mat-select formControlName="product_no" (selectionChange)="selectProduct(i, $event.value)">
+            <mat-option *ngFor="let product of availableProducts" [value]="product.product_no">
+              {{ product.product_name }} ({{ product.product_no }})
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field><mat-label>Quantity</mat-label><input matInput type="number" min="1" step="1" formControlName="quantity"></mat-form-field>
+        <mat-form-field><mat-label>Unit price</mat-label><input matInput type="number" min="0" step="0.01" formControlName="item_cost"></mat-form-field>
+        <button type="button" mat-button (click)="deleteItem(i)">Remove item</button>
+      </div>
+      <button type="button" mat-stroked-button (click)="addItem()">Add item</button>
+    </div>
+    <div class="example-container">
+      <mat-form-field><mat-label>Payment type</mat-label><input matInput formControlName="payment_type"></mat-form-field>
+      <mat-form-field><mat-label>Delivery cost</mat-label><input matInput type="number" min="0" step="0.01" formControlName="delivery_cost"></mat-form-field>
+      <mat-form-field><mat-label>Discount</mat-label><input matInput type="number" min="0" step="0.01" formControlName="discount"></mat-form-field>
+      <mat-form-field><mat-label>Total</mat-label><input matInput [value]="total | number:'1.2-2'" readonly></mat-form-field>
+    </div>
+    <div class="btn_wrapper">
+      <button type="submit" mat-flat-button color="primary" [disabled]="saving || orderForm.invalid">Save order</button>
+      <a mat-button routerLink="/order">Cancel</a>
+    </div>
+  </form>
 </div>

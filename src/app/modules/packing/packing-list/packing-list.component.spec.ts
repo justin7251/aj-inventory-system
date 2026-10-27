@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Observable, of, throwError } from 'rxjs';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { FormsModule } from '@angular/forms';
+import { MatSelectModule } from '@angular/material/select';
+import { ProductService } from '../../services/product.service';
 
 import { PackingListComponent } from './packing-list.component';
 import { PackingQueueService } from '../../services/packing-queue.service';
@@ -42,10 +45,13 @@ describe('PackingListComponent', () => {
       declarations: [ PackingListComponent ],
       imports: [
         NoopAnimationsModule,
-        SharedModule
+        SharedModule,
+        FormsModule,
+        MatSelectModule
       ],
       providers: [
         { provide: PackingQueueService, useValue: mockPackingQueueService },
+        { provide: ProductService, useValue: jasmine.createSpyObj('ProductService', ['addStock']) },
         { provide: MatSnackBar, useValue: mockMatSnackBar }
       ]
     })
@@ -131,7 +137,8 @@ describe('PackingListComponent', () => {
   });
 
   it('should have a list of available statuses', () => {
-    expect(component.availableStatuses).toEqual(['pending', 'packed', 'shipped', 'on_hold', 'cancelled']);
+    expect(component.availableStatuses('pending')).toEqual(['pending', 'packed', 'on_hold', 'cancelled']);
+    expect(component.availableStatuses('packed')).toEqual(['packed', 'shipped']);
   });
 
 });

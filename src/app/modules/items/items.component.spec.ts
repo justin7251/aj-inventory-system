@@ -37,13 +37,11 @@ describe('ItemsComponent', () => {
 
   describe('ngOnInit', () => {
     it('should fetch products on init and populate tableData and filteredTableData', () => {
-      const mockProductsPayload = [
-        { payload: { doc: { id: '1', data: () => ({ product_no: 'P001', product_name: 'Product 1', color: 'Red', price: 100, quantity: 10, barcode: 'BC001' }) } } },
-        { payload: { doc: { id: '2', data: () => ({ product_no: 'P002', product_name: 'Product 2', color: 'Blue', price: 200, quantity: 5, barcode: 'BC002' }) } } }
+      const products = [
+        { id: '1', product_no: 'P001', product_name: 'Product 1', color: 'Red', price: 100, quantity: 10, barcode: 'BC001' },
+        { id: '2', product_no: 'P002', product_name: 'Product 2', color: 'Blue', price: 200, quantity: 5, barcode: 'BC002' },
       ];
-      // Adjust mock to reflect getAllProducts if its return type is different (e.g., directly Product[])
-      // For now, assuming it returns a similar structure for mapping
-      mockProductService.getAllProducts.and.returnValue(of(mockProductsPayload));
+      mockProductService.getAllProducts.and.returnValue(of(products));
 
       component.ngOnInit();
 

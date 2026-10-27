@@ -12,7 +12,7 @@
 
             <!-- Creation Date Column -->
             <ng-container matColumnDef="creationDate">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>Date Created</th>
+              <th mat-header-cell *matHeaderCellDef>Date Created</th>
               <td mat-cell *matCellDef="let item">{{ item.creationDate?.toDate() | date:'short' }}</td>
             </ng-container>
 
@@ -44,13 +44,7 @@
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef>Status</th>
               <td mat-cell *matCellDef="let item">
-                <mat-chip-listbox aria-label="Status selection">
-                    <mat-chip [selected]="item.status === 'pending'" color="warn" highlighted>Pending</mat-chip>
-                    <mat-chip [selected]="item.status === 'packed'" color="accent" highlighted>Packed</mat-chip>
-                    <mat-chip [selected]="item.status === 'shipped'" color="primary" highlighted>Shipped</mat-chip>
-                    <mat-chip *ngIf="item.status === 'on_hold'" selected color="default" highlighted>On Hold</mat-chip>
-                    <mat-chip *ngIf="item.status === 'cancelled'" selected color="default" highlighted>Cancelled</mat-chip>
-                </mat-chip-listbox>
+                {{ item.status === 'on_hold' ? 'On hold' : (item.status | titlecase) }}
               </td>
             </ng-container>
 
@@ -60,8 +54,8 @@
               <td mat-cell *matCellDef="let item">
                 <mat-form-field appearance="fill" class="status-select">
                   <mat-label>Change Status</mat-label>
-                  <mat-select (selectionChange)="updateStatus(item, $event.value)" [value]="item.status">
-                    <mat-option *ngFor="let statusOption of availableStatuses" [value]="statusOption">
+                  <mat-select (selectionChange)="updateStatus(item, $event.value, $event.source)" [value]="item.status">
+                    <mat-option *ngFor="let statusOption of availableStatuses(item.status)" [value]="statusOption">
                       {{ statusOption | titlecase }}
                     </mat-option>
                   </mat-select>
@@ -77,7 +71,7 @@
           </div>
           <ng-template #noItems>
             <div class="alert alert-info text-center mt-3">
-              <p>No items currently in the packing queue.</p>
+              <p>{{ loadError ? "The packing queue could not be loaded." : "No items in the packing queue." }}</p>
             </div>
           </ng-template>
         </div>
@@ -95,28 +89,17 @@
     <mat-card class="add-stock-card">
       <mat-card-title>Add Inventory</mat-card-title>
       <mat-card-subtitle>Manual stock adjustment</mat-card-subtitle>
-      <mat-form-field appearance="fill">
-        <mat-label>Item SKU</mat-label>
-        <input matInput placeholder="Enter or scan SKU">
-      </mat-form-field>
-      <mat-form-field appearance="fill">
-        <mat-label>Quantity</mat-label>
-        <input matInput type="number" value="1">
-      </mat-form-field>
-      <mat-form-field appearance="fill">
-        <mat-label>Warehouse Location</mat-label>
-        <input matInput placeholder="AISLE-A-01">
-      </mat-form-field>
-      <button mat-flat-button color="primary">Add to Stock</button>
-    </mat-card>
-
-    <mat-card class="activity-card">
-      <mat-card-title>Recent Activity</mat-card-title>
-      <ul>
-        <li>+24 units added to stock</li>
-        <li>Order #ORD-8820 shipped</li>
-        <li>Location transfer B-12 to A-04</li>
-      </ul>
+      <form (ngSubmit)="addStock()" #stockForm="ngForm">
+        <mat-form-field appearance="fill">
+          <mat-label>Product SKU</mat-label>
+          <input matInput name="sku" [(ngModel)]="sku" required>
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <mat-label>Quantity</mat-label>
+          <input matInput name="quantity" type="number" min="1" step="1" [(ngModel)]="quantity" required>
+        </mat-form-field>
+        <button mat-flat-button type="submit" color="primary" [disabled]="stockForm.invalid || addingStock">Add to stock</button>
+      </form>
     </mat-card>
   </div>
 </section>

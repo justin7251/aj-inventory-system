@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Firestore, collection, collectionData, query, Timestamp } from '@angular/fire/firestore';
-import { Order, OrderItem } from '../model/order.model';
+import { Timestamp } from '@angular/fire/firestore';
+import { OrderService } from './order.service';
+import { OrderItem } from '../model/order.model';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -10,7 +11,7 @@ import { map } from 'rxjs/operators';
   providedIn: 'root'
 })
 export class StockAnalysisService {
-  constructor(public firestore: Firestore) {}
+  constructor(private orders: OrderService) {}
 
   /**
    * Retrieves the sales history for a specific product.
@@ -18,9 +19,7 @@ export class StockAnalysisService {
    * @returns Observable of an array, where each element is { date: Timestamp, quantity: number }
    */
   getProductSalesHistory(productNo: string): Observable<{ date: Timestamp, quantity: number }[]> {
-    const ordersCollectionRef = collection(this.firestore, 'orders');
-    // Use the main Order model for type consistency
-    return (collectionData(ordersCollectionRef, { idField: 'id' }) as Observable<Order[]>).pipe(
+    return this.orders.getAllOrders().pipe(
       map(orders => {
         const salesHistory: { date: Timestamp, quantity: number }[] = [];
         orders.forEach(order => {

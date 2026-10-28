@@ -1,10 +1,9 @@
 import { Injectable } from '@angular/core';
 import { OrderService } from './services/order.service';
 import { Order, OrderItem } from './model/order.model';
-import { Product } from './model/product.model';
 import { ProfitAnalyticsOrderDetail, ProfitAnalyticsItemDetail, MonthlyProfitSummary } from './model/analytics.model'; // Import new models
 import { Observable, map, of, switchMap, forkJoin, from, catchError, startWith, combineLatest } from 'rxjs'; // Added combineLatest
-import { Timestamp, Firestore, collection, query, where, getDocs } from '@angular/fire/firestore';
+import { Timestamp } from '@angular/fire/firestore';
 import * as Highcharts from 'highcharts';
 
 // Define an interface for orders enriched with COGS
@@ -43,7 +42,7 @@ export interface OrderSummaryData {
 })
 export class DashboardService {
 
-  constructor(private orderService: OrderService, private firestore: Firestore) { }
+  constructor(private orderService: OrderService) { }
 
   private safeGetDate(dateInput: any): Date | undefined {
     if (!dateInput) {
@@ -101,8 +100,8 @@ export class DashboardService {
   public getMonthlyProfitSummaryData(): Observable<ChartData<MonthlyProfitSummary[]>> {
     return this.getProfitMarginAnalyticsData().pipe(
       map(analyticsChartData => {
-        if (analyticsChartData.error || !analyticsChartData.data) {
-          return { isLoading: false, error: analyticsChartData.error, data: [] };
+        if (analyticsChartData.isLoading || analyticsChartData.error) {
+          return { isLoading: analyticsChartData.isLoading, error: analyticsChartData.error, data: [] };
         }
 
         const monthlyAggregates: { [monthKey: string]: { totalRevenue: number; totalCOGS: number; totalGrossProfit: number; totalOrders: number } } = {};
@@ -145,7 +144,6 @@ export class DashboardService {
 
         return { isLoading: false, data: summary };
       }),
-      startWith({ isLoading: true, data: [] } as ChartData<MonthlyProfitSummary[]>), // Handled by getProfitMarginAnalyticsData, but good for safety
       catchError(error => { // This specific catchError might be redundant if getProfitMarginAnalyticsData handles it well
         console.error('Error processing monthly profit summary:', error);
         return of({ isLoading: false, error: true, data: [] } as ChartData<MonthlyProfitSummary[]>);
@@ -278,28 +276,11 @@ export class DashboardService {
 
         if (allProductNos.size === 0) {
           // No products to fetch, so COGS will be 0 for all orders
-          const ordersWithCogs = orders.map(order => ({ ...order, calculatedCogs: 0 } as OrderWithCogs));
-          return of({ ordersWithCogs, productsMap: new Map<string, number>() });
+          return of({ orders, productsMap: new Map<string, number>() });
         }
 
-        // Fetch all products from Firestore.
-        // This assumes the number of products is manageable.
-        // For very large product catalogs, a more optimized strategy (e.g., batched 'IN' queries) would be needed.
-        const productsCollection = collection(this.firestore, 'products');
-        // We are fetching all products here. If specific product_no filtering is needed and efficient,
-        // it would require multiple 'IN' queries due to Firestore limits (max 30 per query).
-        // For now, fetching all and filtering locally is simpler than complex batching logic.
-        return from(getDocs(productsCollection)).pipe(
-          map(productsSnapshot => {
-            const productsMap = new Map<string, number>();
-            productsSnapshot.forEach(doc => {
-              const product = doc.data() as Product;
-              if (product.product_no) { // Ensure product_no exists
-                productsMap.set(String(product.product_no), parseFloat(String(product.costPrice) || '0') || 0);
-              }
-            });
-            return { orders, productsMap }; // Pass original orders and the created map
-          }),
+        return from(this.orderService.getProductCostMap()).pipe(
+          map(productsMap => ({ orders, productsMap })),
           catchError(err => {
             console.error("Error fetching products for COGS calculation:", err);
             // If product fetch fails, proceed with 0 COGS for all orders

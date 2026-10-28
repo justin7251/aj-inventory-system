@@ -97,6 +97,7 @@ describe('DashboardService', () => {
 
     it('should fetch orders and product costs and calculate profit details', (done: DoneFn) => {
       service.getProfitMarginAnalyticsData().subscribe(result => {
+        if (result.isLoading) { return; }
         expect(result.isLoading).toBe(false);
         expect(result.error).toBeUndefined();
         expect(result.data.length).toBe(3);
@@ -193,6 +194,7 @@ describe('DashboardService', () => {
 
     it('should aggregate profit data monthly and sort chronologically', (done: DoneFn) => {
       service.getMonthlyProfitSummaryData().subscribe(result => {
+        if (result.isLoading) { return; }
         expect(result.isLoading).toBe(false);
         expect(result.error).toBeUndefined();
         expect(result.data.length).toBe(2); // Jan 2023 and Feb 2023

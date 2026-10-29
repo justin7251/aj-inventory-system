@@ -1,11 +1,10 @@
 <div class="container mt-4 integrations-shell">
   <mat-card>
     <mat-card-header>
-      <mat-card-title>External Integrations</mat-card-title>
-      <mat-card-subtitle>Manage connections to external sales channels.</mat-card-subtitle>
+      <mat-card-title>Integration Demos</mat-card-title>
+      <mat-card-subtitle>Preview external sales, accounting, and shipping connectors.</mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
-      <p>Select an integration to manage:</p>
       <mat-nav-list>
         <a mat-list-item *ngFor="let integration of integrations" [routerLink]="integration.path" routerLinkActive="active-link">
           <mat-icon matListItemIcon>{{ integration.icon || 'settings_input_component' }}</mat-icon> <!-- Use integration specific icon or a default -->

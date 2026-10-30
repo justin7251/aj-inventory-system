@@ -1,104 +1,30 @@
 # AJ Inventory System
 
-AJ Inventory System is an inventory management software system for tracking inventory levels, orders, sales, and deliveries. It can also be used in the manufacturing industry to create a work order. It is a tool for organizing inventory data that was generally stored in hard-copy form or in spreadsheets.
+AJ Inventory System is an Angular and Firebase app for managing a product catalog, tracking sales orders, packing items, and recording stock receipts.
 
-## Key Features
+## Run locally
 
-* Dashboard for an overview of inventory status.
-* Management of inventory items.
-* Order processing and tracking.
-* Support for product forms and details.
-* Purchase order management.
+Install dependencies with `npm ci` and start the development server with `npm start`. Open `http://localhost:4200` and sign in with an account for the configured Firebase project. The local app uses that project. The smoke test below uses isolated test data.
 
-## Built With
+## Verify changes
 
-* [Angular](https://angular.io/) (v20.0.2) - The Angular framework used
-* [Angular Material](https://material.angular.io/) (v20.0.2) - Material Design components for Angular
-* [AngularFire](https://github.com/angular/angularfire/) (v18.0.1) with Firebase (v10.14.1) - Used for Firebase database service
+- Build for production with `npm run build -- --configuration production`.
+- Run browser unit tests with `npm test -- --watch=false --browsers=ChromeHeadless`.
+- Run `npm run test:inventory` with the Firebase CLI and Java installed. It starts local Auth and Firestore emulators and checks account isolation, order creation and editing, stock adjustments, and concurrent attempts to pack the same item.
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli).
+## Inventory workflow
 
-## Development server
+1. Add a product and its starting quantity from Inventory.
+2. Create an order using products in the catalog. Saving the order creates its packing items.
+3. Mark an item as packed to deduct its quantity from stock. Stock must be available to pack an item.
+4. Record incoming stock from the Packing screen. The adjustment and receipt are saved together.
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+Marketplace previews display sample orders. Shipping and accounting connectors are demo screens.
 
-## Code scaffolding
+## Existing Firebase data
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+The rules and queries use the `userId` field on documents in `products`, `orders`, `packingQueue`, `restock`, and `records`. This is the Firebase Authentication UID that owns the record. The repository uses per-account access.
 
-## Build
+Before deploying these rules to an existing Firebase project, back up the data and use an administrator-owned migration to assign verified owner UIDs to older documents that lack `userId`. Use business records to determine the owner of each document, including the product and packing records associated with an order. Preserve legacy fields such as `user_id` for historical reference. If stock is shared across accounts, define the workspace membership model before deploying these per-account rules.
 
-Run `ng build --prod --output-hashing all --aot` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
-
-## Deployment
-
-Angular applications can be deployed to various hosting providers.
-For detailed information and deployment options, refer to the official Angular documentation on deployment: [Angular Deployment Guide](https://angular.dev/tools/cli/deployment)
-
-## Running unit tests
-
-Unit tests are crucial for ensuring code quality and stability. They verify individual components and services work as expected.
-
-### 1. Install Dependencies
-
-Before running tests, ensure all project dependencies are installed. Navigate to the project's root directory in your terminal and run:
-
-```bash
-npm install
-```
-
-**Note on Peer Dependencies:** This project currently has some peer dependency conflicts. If `npm install` fails or you encounter issues, you might need to run the following command instead:
-
-```bash
-npm install --legacy-peer-deps
-```
-It's recommended to address the underlying peer dependency conflicts for a cleaner build in the long term.
-
-### 2. Execute Tests Locally
-
-To run the unit tests via [Karma](https://karma-runner.github.io), use the following command:
-
-```bash
-npx ng test
-```
-
-This will:
-* Compile the application.
-* Launch a browser (usually Chrome) to run the tests.
-* Display test results in the terminal and the browser.
-* Watch for file changes and re-run tests automatically (useful during development).
-
-**Interpreting Results:**
-*   **SUCCESS:** Look for a message indicating all tests passed (e.g., "Executed X of X SUCCESS").
-*   **FAILURES:** The terminal will detail which tests failed and why, helping you pinpoint issues.
-
-### 3. Execute Tests for CI/Automation
-
-For continuous integration (CI) pipelines or automated environments where no browser UI is available, use:
-
-```bash
-npx ng test --watch=false --browsers=ChromeHeadless
-```
-*   `--watch=false`: Ensures tests run once and the process exits.
-*   `--browsers=ChromeHeadless`: Runs tests in a headless Chrome browser.
-
-### Known Issues & Current Status
-
-While many improvements have been made to the test suite, please be aware of the following known complex issues that are pending resolution:
-
-*   **Firestore V9 Mocking:** The tests for `ItemService.spec.ts` (which interacts heavily with Firestore) require a more robust mocking strategy for the Firebase V9 SDK.
-*   **"Standalone Component" Errors:** Some tests report components as "standalone" unexpectedly, which may point to deeper configuration issues in the test environment.
-
-Addressing these issues is important for achieving a fully stable and reliable test suite.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI README](https://github.com/angular/angular-cli/blob/master/README.md).
-
-## Getting Started
-
-1. Clone the repository.
-2. Navigate to the project directory: `cd AJ_Inventory_System`
-3. Install dependencies: `npm install`
-
-This will install all necessary packages including Angular, Angular Material, Firebase, Highcharts, Bootstrap, and Font Awesome as defined in `package.json`.
+Deploy the application and its matching Firestore rules together after validating the data in staging.

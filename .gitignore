@@ -46,3 +46,8 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
+
+# Local Firebase emulators
+firebase-debug.log*
+firestore-debug.log*
+.inventory-smoke-*/

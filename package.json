@@ -9,6 +9,9 @@
     "test:inventory": "firebase emulators:exec --only auth,firestore --project demo-aj-inventory \"node scripts/run-inventory-smoke.cjs\""
   },
   "private": true,
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+  },
   "dependencies": {
     "@angular/animations": "20.3.36",
     "@angular/cdk": "^20.2.14",
@@ -25,6 +28,7 @@
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "@zxing/ngx-scanner": "^20.0.0",
+    "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.7",
     "firebase": "^11.9.1",
     "font-awesome": "^4.7.0",
@@ -66,7 +70,6 @@
       "terser": "^5.51.3"
     },
     "@grpc/grpc-js": "^1.13.6",
-    "websocket-driver": "^0.8.3",
-    "tar": "^8.0.2"
+    "websocket-driver": "^0.8.3"
   }
 }

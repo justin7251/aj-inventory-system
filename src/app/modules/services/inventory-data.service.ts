@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Firestore, QueryConstraint, collection, collectionData, doc, query, where } from '@angular/fire/firestore';
+import { Firestore, addDoc, serverTimestamp, QueryConstraint, collection, collectionData, doc, query, where } from '@angular/fire/firestore';
 import { Observable, firstValueFrom, of, switchMap } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 
@@ -13,6 +13,11 @@ export class InventoryDataService {
       throw new Error('Sign in to access inventory.');
     }
     return userId;
+  }
+
+  async addRecord(fields: object) {
+    const userId = await this.requireUserId();
+    return addDoc(collection(this.firestore, 'records'), { ...fields, userId, created: serverTimestamp() });
   }
 
   key(userId: string, kind: 'sku' | 'ebay', value: string) {

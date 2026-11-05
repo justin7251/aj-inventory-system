@@ -1,11 +1,16 @@
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { MatSortModule } from '@angular/material/sort';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatInputModule } from '@angular/material/input';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { TableComponent } from '../../shared/widgets/table/table.component';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ItemsComponent } from './items.component';
 import { ProductService } from '../services/product.service'; // Changed ItemService to ProductService
 import { MatDialogModule } from '@angular/material/dialog'; // Import MatDialogModule
 
-// Import other necessary modules like MatTableModule if needed for app-widget-table or other template features
-// import { MatTableModule } from '@angular/material/table';
 
 describe('ItemsComponent', () => {
   let component: ItemsComponent;
@@ -17,8 +22,8 @@ describe('ItemsComponent', () => {
     mockProductService = jasmine.createSpyObj('ProductService', ['getAllProducts', 'deleteProduct']); // Assuming deleteProduct is the method
 
     TestBed.configureTestingModule({
-      declarations: [ItemsComponent],
-      imports: [MatDialogModule], // Add MatDialogModule here
+      declarations: [ItemsComponent, TableComponent],
+      imports: [MatCardModule, MatTableModule, MatSortModule, MatPaginatorModule, MatInputModule, NoopAnimationsModule, MatDialogModule], // Add MatDialogModule here
       providers: [
         { provide: ProductService, useValue: mockProductService } // Use ProductService
       ]
@@ -62,22 +67,22 @@ describe('ItemsComponent', () => {
     });
   });
 
-  describe('deleteOrder', () => { // Renaming to deleteProduct would be more accurate
+  describe('deleteProduct', () => {
     it('should call ProductService.deleteProduct with correct parameters', async () => {
       const sampleProductId = 'test-prod-id';
       mockProductService.deleteProduct.and.returnValue(Promise.resolve()); // Assuming deleteProduct
 
-      // The component's method is still named deleteOrder, which might be a misnomer
-      await component.deleteOrder(sampleProductId);
 
-      expect(mockProductService.deleteProduct).toHaveBeenCalledWith('products', sampleProductId); // 'products' might be implicit now
+      await component.deleteProduct(sampleProductId);
+
+      expect(mockProductService.deleteProduct).toHaveBeenCalledWith(sampleProductId);
     });
   });
 
   // Add tests for openBarcodeScanner, filterProductsByBarcode, clearFilter
   describe('Barcode Scanning', () => {
     it('should open barcode scanner dialog', () => {
-      spyOn(component.dialog, 'open').and.callThrough();
+      spyOn(component.dialog, 'open').and.returnValue(jasmine.createSpyObj('dialog', { afterClosed: of('123') }));
       component.openBarcodeScanner();
       expect(component.dialog.open).toHaveBeenCalled();
     });

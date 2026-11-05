@@ -1,17 +1,8 @@
 import { Injectable } from '@angular/core';
-import { Firestore, addDoc, collection, deleteDoc, doc, getDocs, increment, runTransaction, serverTimestamp, updateDoc, where } from '@angular/fire/firestore';
+import { Firestore, collection, doc, getDocs, runTransaction, serverTimestamp, where } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
 import { Product } from '../model/product.model';
 import { InventoryDataService } from './inventory-data.service';
-
-export interface ProductRestockData {
-  product_no: string;
-  product_name: string;
-  color?: string;
-  quantity: number;
-  price: number;
-  product_type?: string;
-}
 
 @Injectable({ providedIn: 'root' })
 export class ProductService {
@@ -29,36 +20,21 @@ export class ProductService {
         !Number.isFinite(price) || price < 0 || !Number.isFinite(costPrice) || costPrice < 0) {
       throw new Error('Enter a valid SKU, name, whole stock quantity, and nonnegative prices.');
     }
-    return addDoc(collection(this.firestore, 'products'), {
-      ...fields,
-      userId,
-      product_no: productNo,
-      product_name: name,
-      quantity,
-      price,
-      costPrice,
-      created_date: serverTimestamp(),
-    });
-  }
-
-  async updateProductUponRestock(stock: ProductRestockData) {
-    const userId = await this.inventoryData.requireUserId();
-    const products = await getDocs(this.inventoryData.ownedQuery('products', userId, where('product_no', '==', stock.product_no)));
-    const product = products.docs[0];
-    if (product) {
-      return updateDoc(product.ref, {
-        quantity: increment(Number(stock.quantity)),
-        costPrice: Number(stock.price),
+    // Existing catalogs predate inventoryKeys and use random document IDs.
+    const existing = await getDocs(this.inventoryData.ownedQuery('products', userId, where('product_no', '==', productNo)));
+    const key = this.inventoryData.key(userId, 'sku', productNo);
+    const ref = doc(collection(this.firestore, 'products'));
+    await runTransaction(this.firestore, async transaction => {
+      if (!existing.empty || (await transaction.get(key)).exists()) {
+        throw new Error('This SKU already exists. Record incoming stock on the Packing screen.');
+      }
+      transaction.set(key, { productId: ref.id });
+      transaction.set(ref, {
+        ...fields, userId, product_no: productNo, product_name: name,
+        quantity, price, costPrice, created_date: serverTimestamp(),
       });
-    }
-
-    return this.addProduct({
-      ...stock,
-      color: stock.color ?? '',
-      product_type: stock.product_type ?? '',
-      costPrice: Number(stock.price),
-      price: Number(stock.price) * 1.2,
     });
+    return ref;
   }
 
   async addStock(sku: string, quantity: number): Promise<void> {
@@ -99,7 +75,15 @@ export class ProductService {
     return this.inventoryData.list<Product>('products', where('quantity', '<=', threshold));
   }
 
-  deleteProduct(collectionName: string, id: string): Promise<void> {
-    return deleteDoc(doc(this.firestore, collectionName, id));
+  async deleteProduct(id: string): Promise<void> {
+    const userId = await this.inventoryData.requireUserId();
+    const ref = doc(this.firestore, 'products', id);
+    await runTransaction(this.firestore, async transaction => {
+      const product = await transaction.get(ref);
+      if (!product.exists()) return;
+      const key = this.inventoryData.key(userId, 'sku', product.data().product_no);
+      if ((await transaction.get(key)).data()?.productId === id) transaction.delete(key);
+      transaction.delete(ref);
+    });
   }
 }

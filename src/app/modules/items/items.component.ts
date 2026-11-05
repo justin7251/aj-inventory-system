@@ -17,18 +17,6 @@ export class ItemsComponent implements OnInit {
   loadError = false;
   tableData: Product[] = [];
   filteredTableData: Product[] = [];
-  displayedColumns: string[] = [
-    'product_no',
-    'product_name',
-    'quantity',
-    'color',
-    'price',
-    'barcode', // Added barcode column
-    'add',
-    'edit',
-    'delete'
-  ];
-
   constructor(private productService: ProductService, public dialog: MatDialog) { } // Changed itemService to productService
 
   ngOnInit() {
@@ -70,27 +58,16 @@ export class ItemsComponent implements OnInit {
     return this.filteredTableData.reduce((sum, item) => sum + (+item.quantity || 0), 0);
   }
 
-  create(product: Product){ // This method seems unused, consider removing or implementing with ProductService
-    // this.productService.addProduct(product); // Example if create is needed
-    console.warn('ItemsComponent.create method called but not fully implemented with ProductService');
+  deleteProduct(id: string) {
+    return this.productService.deleteProduct(id);
   }
-  
-  // update(product: Product) {
-    //   this.productService.updateProduct(product.id, product); // Example
-    // }
-    
-  deleteOrder(id: string) { // Should be deleteProduct
-    this.productService.deleteProduct('products', id); // Changed itemService.Delete to productService.deleteProduct
-  }
-    
+
   columnHeader = {
     'product_no': 'Product ID',
     'product_name': 'Product Name',
     'quantity': 'Quantity',
     'color': 'Color',
     'price': 'Price',
-    'add': 'Add',
-    'edit': 'Edit',
-    'delete': 'Delete'
+    'barcode': 'Barcode'
   };
 }

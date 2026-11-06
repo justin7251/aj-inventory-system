@@ -56,6 +56,8 @@ export class ProductFormComponent implements OnInit {
   }
   
   resetForm(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
     this.productForm.reset({ quantity: 0, barcode: '' });
   }
 

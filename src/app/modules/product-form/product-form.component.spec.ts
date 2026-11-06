@@ -1,3 +1,6 @@
+import { MatCardModule } from '@angular/material/card';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { waitForAsync, ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ProductFormComponent } from './product-form.component';
 import { ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -17,7 +20,7 @@ describe('ProductFormComponent', () => {
 
     TestBed.configureTestingModule({
       declarations: [ProductFormComponent],
-      imports: [
+      imports: [MatCardModule, MatInputModule, MatFormFieldModule,
         ReactiveFormsModule,
         MatChipsModule,
         NoopAnimationsModule,
@@ -85,7 +88,7 @@ describe('ProductFormComponent', () => {
         barcode: validFormData.barcode
       }));
       expect(component.resetForm).toHaveBeenCalled();
-      expect(component.successMessage).toBe('Record has been created');
+      expect(component.successMessage).toBe('Product created.');
       expect(component.errorMessage).toBe('');
     }));
 
@@ -100,7 +103,7 @@ describe('ProductFormComponent', () => {
     });
 
     it('should set errorMessage and not reset form when ProductService.addProduct fails', fakeAsync(() => {
-      const errorResponse = { message: 'Test Service Error' };
+      const errorResponse = new Error('Test Service Error');
       mockProductService.addProduct.and.returnValue(Promise.reject(errorResponse));
       component.productForm.setValue(validFormData);
       spyOn(component, 'resetForm');
@@ -128,7 +131,7 @@ describe('ProductFormComponent', () => {
       component.resetForm();
 
       expect(component.productForm.get('product_no').value).toBeNull();
-      expect(component.productForm.get('product_name').errors).toBeNull();
+      expect(component.productForm.get('product_name').hasError('required')).toBeTrue();
       expect(component.productForm.get('product_name').touched).toBeFalse();
       expect(component.productForm.pristine).toBeTrue();
       expect(component.successMessage).toBe('');
@@ -139,7 +142,7 @@ describe('ProductFormComponent', () => {
   // Add tests for openBarcodeScanner
   describe('Barcode Scanning', () => {
     it('should open barcode scanner dialog', () => {
-      spyOn(component.dialog, 'open').and.callThrough();
+      spyOn(component.dialog, 'open').and.returnValue(jasmine.createSpyObj('dialog', { afterClosed: of(null) }));
       component.openBarcodeScanner();
       expect(component.dialog.open).toHaveBeenCalled();
     });

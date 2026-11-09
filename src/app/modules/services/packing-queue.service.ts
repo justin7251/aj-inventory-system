@@ -46,8 +46,22 @@ export class PackingQueueService {
     return item.creationDate?.toMillis() ?? 0;
   }
 
+  async legacyPackingIds(orderRef: DocumentReference, userId: string): Promise<string[]> {
+    const order = await getDoc(orderRef);
+    if (!order.exists() || order.data().packingItemIds?.length) return [];
+    const items = await getDocs(this.inventoryData.ownedQuery('packingQueue', userId, where('orderId', '==', orderRef.id)));
+    return items.docs.map(item => item.id);
+  }
+
   async updatePackingItemStatus(itemId: string, status: PackingStatus): Promise<void> {
     const itemRef = doc(this.firestore, 'packingQueue', itemId);
+    let legacyIds: string[] = [];
+    if (status === 'shipped') {
+      const row = await getDoc(itemRef);
+      if (!row.exists()) throw new Error('Packing item no longer exists.');
+      const orderRef = doc(this.firestore, 'orders', row.data().orderId);
+      legacyIds = await this.legacyPackingIds(orderRef, await this.inventoryData.requireUserId());
+    }
     const productRef = status === 'packed' ? await this.findProductForPacking(itemRef) : undefined;
 
     await runTransaction(this.firestore, async transaction => {
@@ -67,7 +81,11 @@ export class PackingQueueService {
       const timestamps = { lastUpdateDate: serverTimestamp() };
       const orderRef = doc(this.firestore, 'orders', item.orderId);
       const order = status === 'packed' || status === 'shipped' ? await transaction.get(orderRef) : undefined;
-      const siblingIds: string[] = order?.data()?.packingItemIds ?? [];
+      const linked = order?.data()?.packingItemIds;
+      const siblingIds: string[] = linked?.length ? linked : legacyIds;
+      if (status === 'shipped' && !siblingIds.includes(itemId)) {
+        throw new Error('Check the packing items linked to this order before shipping.');
+      }
       const siblings = status === 'shipped' && siblingIds.includes(itemId)
         ? await Promise.all(siblingIds.filter(id => id !== itemId).map(id =>
             transaction.get(doc(this.firestore, 'packingQueue', id))))
@@ -81,7 +99,7 @@ export class PackingQueueService {
         }
         const product = await transaction.get(productRef);
         const stock = Number(product.data()?.quantity);
-        if (!order.exists() || !product.exists() || product.data()?.product_no !== item.productId ||
+        if (!order.exists() || !product.exists() || product.data()?.deleted || product.data()?.product_no !== item.productId ||
             (item.catalogProductId && item.catalogProductId !== productRef.id)) {
           throw new Error('The original order or catalog product is unavailable.');
         }
@@ -99,6 +117,7 @@ export class PackingQueueService {
       if (status === 'shipped' && item.status !== 'packed') {
         throw new Error('Pack this item before marking it shipped.');
       }
+      if (siblings && !linked?.length) transaction.update(orderRef, { packingItemIds: siblingIds });
       if (siblings?.every(sibling => sibling.data()?.status === 'shipped') && order.data().status !== 'Delivered') {
         transaction.update(orderRef, { status: 'Shipped', update_date: serverTimestamp() });
       }

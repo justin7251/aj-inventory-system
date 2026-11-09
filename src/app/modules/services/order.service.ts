@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { DocumentReference, Firestore, collection, doc, docData, getDoc, getDocs, runTransaction, serverTimestamp, where, writeBatch } from '@angular/fire/firestore';
+import { DocumentReference, Firestore, collection, doc, docData, getDocs, runTransaction, serverTimestamp, where, writeBatch } from '@angular/fire/firestore';
 import { Observable, map } from 'rxjs';
 import { Order, OrderItem } from '../model/order.model';
 import { PackingItem } from '../model/packing-item.model';
@@ -59,7 +59,7 @@ export class OrderService {
   async updateOrder(id: string, value: Partial<Order>): Promise<void> {
     const userId = await this.inventoryData.requireUserId();
     const orderRef = doc(this.firestore, 'orders', id);
-    const legacyIds = await this.getLegacyPackingIds(orderRef, userId);
+    const legacyIds = await this.packingQueue.legacyPackingIds(orderRef, userId);
     const products = value.items ? await this.getCatalog(userId) : undefined;
 
     await runTransaction(this.firestore, async transaction => {
@@ -75,7 +75,7 @@ export class OrderService {
       const currentQuantities = this.getQuantities(current.items);
       const packingChanged = JSON.stringify(quantities) !== JSON.stringify(currentQuantities);
       const metadataChanged = updated.customer_name !== current.customer_name || updated.delivery_address !== current.delivery_address;
-      let packingItemIds = current.packingItemIds ?? legacyIds;
+      let packingItemIds = current.packingItemIds?.length ? current.packingItemIds : legacyIds;
 
       if (packingChanged || metadataChanged) {
         const packing = await Promise.all(packingItemIds.map(itemId =>
@@ -136,14 +136,14 @@ export class OrderService {
   async deleteOrder(_collectionName: string, id: string): Promise<void> {
     const userId = await this.inventoryData.requireUserId();
     const orderRef = doc(this.firestore, 'orders', id);
-    const legacyIds = await this.getLegacyPackingIds(orderRef, userId);
+    const legacyIds = await this.packingQueue.legacyPackingIds(orderRef, userId);
 
     await runTransaction(this.firestore, async transaction => {
       const order = await transaction.get(orderRef);
       if (!order.exists()) {
         return;
       }
-      const packingItemIds: string[] = order.data().packingItemIds ?? legacyIds;
+      const packingItemIds: string[] = order.data().packingItemIds?.length ? order.data().packingItemIds : legacyIds;
       const packing = await Promise.all(packingItemIds.map(itemId =>
         transaction.get(doc(this.firestore, 'packingQueue', itemId))
       ));
@@ -154,15 +154,6 @@ export class OrderService {
       existing.forEach(item => transaction.delete(item.ref));
       transaction.delete(orderRef);
     });
-  }
-
-  private async getLegacyPackingIds(orderRef: DocumentReference, userId: string): Promise<string[]> {
-    const order = await getDoc(orderRef);
-    if (!order.exists() || order.data().packingItemIds) {
-      return [];
-    }
-    const items = await getDocs(this.inventoryData.ownedQuery('packingQueue', userId, where('orderId', '==', orderRef.id)));
-    return items.docs.map(item => item.id);
   }
 
   private async getCatalog(userId: string): Promise<Map<string, Product>> {

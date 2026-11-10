@@ -95,6 +95,18 @@ describe('DashboardService', () => {
       orderServiceSpy.getProductCostMap.and.returnValue(Promise.resolve(mockProductCostMap));
     });
 
+    it('uses saved unit costs without reading the catalog for fully costed orders', (done) => {
+      const order = { ...mockOrders[1], items: [{ ...mockOrders[1].items[0], unitCostAtSale: 4 }], totalEarnings: 18 };
+      orderServiceSpy.getAllOrders.and.returnValue(of([order]));
+      service.getProfitMarginAnalyticsData().subscribe(result => {
+        if (result.isLoading) return;
+        expect(result.data[0].totalCOGS).toBe(12);
+        expect(result.data[0].items[0].totalProfitForItem).toBe(18);
+        expect(orderServiceSpy.getProductCostMap).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
     it('should fetch orders and product costs and calculate profit details', (done: DoneFn) => {
       service.getProfitMarginAnalyticsData().subscribe(result => {
         if (result.isLoading) { return; }
@@ -107,7 +119,7 @@ describe('DashboardService', () => {
         expect(order1Analytics).toBeTruthy();
         expect(order1Analytics.totalRevenue).toBe(48); // total_cost from mock
         expect(order1Analytics.totalGrossProfit).toBe(18); // totalEarnings from mock
-        expect(order1Analytics.totalCOGS).toBe(48 - 18); // 30
+        expect(order1Analytics.totalCOGS).toBe(19); // 2 x 6 + 7, excluding delivery
         expect(order1Analytics.overallOrderProfitMargin).toBeCloseTo((18 / 48) * 100, 2);
 
         expect(order1Analytics.items.length).toBe(2);
@@ -202,10 +214,10 @@ describe('DashboardService', () => {
         // Jan 2023: order1 and order3
         const janSummary = result.data.find(s => s.monthYear === 'Jan 2023');
         expect(janSummary).toBeTruthy();
-        const order1Revenue = 48; const order1Profit = 18; const order1COGS = 30;
+        const order1Revenue = 48; const order1Profit = 18; const order1COGS = 19;
         const order3Revenue = 0;  const order3Profit = -5; const order3COGS = 5;
         expect(janSummary.totalRevenue).toBe(order1Revenue + order3Revenue); // 48
-        expect(janSummary.totalCOGS).toBe(order1COGS + order3COGS);     // 30 + 5 = 35
+        expect(janSummary.totalCOGS).toBe(order1COGS + order3COGS);     // 19 + 5 = 24
         expect(janSummary.totalGrossProfit).toBe(order1Profit + order3Profit); // 18 - 5 = 13
         expect(janSummary.totalOrders).toBe(2);
         expect(janSummary.overallProfitMargin).toBeCloseTo((13 / 48) * 100, 2);

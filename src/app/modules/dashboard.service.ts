@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { OrderService } from './services/order.service';
 import { Order, OrderItem } from './model/order.model';
 import { ProfitAnalyticsOrderDetail, ProfitAnalyticsItemDetail, MonthlyProfitSummary } from './model/analytics.model'; // Import new models
-import { Observable, map, of, switchMap, forkJoin, from, catchError, startWith, combineLatest } from 'rxjs'; // Added combineLatest
+import { Observable, map, of, switchMap, forkJoin, from, catchError, startWith } from 'rxjs';
 import { Timestamp } from '@angular/fire/firestore';
 import * as Highcharts from 'highcharts';
 
@@ -262,24 +262,7 @@ export class DashboardService {
           return of({ options: this.createEmptyCogsRevenueChartOptions(), productsMap: new Map<string, number>() });
         }
 
-        // Collect all unique product numbers from all orders
-        const allProductNos = new Set<string>();
-        orders.forEach(order => {
-          if (order.items && Array.isArray(order.items)) {
-            order.items.forEach(item => {
-              if (item.product_no) {
-                allProductNos.add(String(item.product_no));
-              }
-            });
-          }
-        });
-
-        if (allProductNos.size === 0) {
-          // No products to fetch, so COGS will be 0 for all orders
-          return of({ orders, productsMap: new Map<string, number>() });
-        }
-
-        return from(this.orderService.getProductCostMap()).pipe(
+        return this.legacyCosts(orders).pipe(
           map(productsMap => ({ orders, productsMap })),
           catchError(err => {
             console.error("Error fetching products for COGS calculation:", err);
@@ -302,8 +285,8 @@ export class DashboardService {
             order.items.forEach(item => {
               const productNo = String(item.product_no);
               const quantity = parseFloat(String(item.quantity)) || 0;
-              if (productNo && quantity > 0 && productsMap.has(productNo)) {
-                calculatedCogs += (productsMap.get(productNo) as number) * quantity;
+              if (productNo && quantity > 0) {
+                calculatedCogs += (item.unitCostAtSale ?? productsMap.get(productNo) ?? 0) * quantity;
               }
             });
           }
@@ -453,13 +436,10 @@ export class DashboardService {
   }> {
     return this.orderService.getAllOrders().pipe(
       map((orders: Order[]) => {
-        // Group by order.channel if it exists on your Order model,
-        // otherwise falls back to 'Direct' as a single bucket.
-        // Add a `channel?: string` field to your Order model to enable multi-channel.
         const channelTotals: { [key: string]: number } = {};
 
         orders.forEach(order => {
-          const channel = (order as any).channel ?? 'Direct Store';
+          const channel = order.channel ?? 'Direct Store';
           channelTotals[channel] = (channelTotals[channel] ?? 0) + (order.total_cost ?? 0);
         });
 
@@ -616,15 +596,19 @@ export class DashboardService {
     );
   }
 
+  private legacyCosts(orders: Order[]) {
+    const missing = orders.flatMap(order => (order.items || []).filter(item =>
+      item.product_no && item.unitCostAtSale == null));
+    return missing.length ? from(this.orderService.getProductCostMap(missing)) : of(new Map<string, number>());
+  }
+
   public getProfitMarginAnalyticsData(): Observable<ChartData<ProfitAnalyticsOrderDetail[]>> {
-    return combineLatest([
-      this.orderService.getAllOrders(),
-      from(this.orderService.getProductCostMap()) // Convert Promise to Observable
-    ]).pipe(
-      map(([orders, productCostMap]) => {
+    return this.orderService.getAllOrders().pipe(
+      switchMap(orders => this.legacyCosts(orders).pipe(map(productCostMap => ({ orders, productCostMap })))),
+      map(({ orders, productCostMap }) => {
         const analyticsDetails: ProfitAnalyticsOrderDetail[] = orders.map(order => {
           const itemsDetails: ProfitAnalyticsItemDetail[] = (order.items || []).map(item => {
-            const costPricePerUnit = productCostMap.get(item.product_no) || 0;
+            const costPricePerUnit = item.unitCostAtSale ?? productCostMap.get(item.product_no) ?? 0;
             const sellingPricePerUnit = Number(item.item_cost) || 0; // Already per unit
             const quantity = Number(item.quantity) || 0;
 
@@ -657,7 +641,7 @@ export class DashboardService {
           const totalRevenue = Number(order.total_cost) || 0;
           // totalEarnings is already Gross Profit (Revenue - COGS)
           const totalGrossProfit = Number(order.totalEarnings) || 0;
-          const totalCOGS = totalRevenue - totalGrossProfit;
+          const totalCOGS = Math.round(itemsDetails.reduce((sum, item) => sum + item.totalCostForItem, 0) * 100) / 100;
 
           let overallOrderProfitMargin = 0;
           if (totalRevenue > 0) { // Avoid division by zero

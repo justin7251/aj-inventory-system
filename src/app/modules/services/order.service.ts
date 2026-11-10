@@ -15,15 +15,15 @@ export class OrderService {
     private packingQueue: PackingQueueService
   ) {}
 
-  async getProductCostMap(): Promise<Map<string, number>> {
+  async getProductCostMap(items: OrderItem[]): Promise<Map<string, number>> {
     const userId = await this.inventoryData.requireUserId();
-    const products = await this.getCatalog(userId);
+    const products = await this.getCatalog(userId, items);
     return new Map(Array.from(products, ([sku, product]) => [sku, Number(product.costPrice) || 0]));
   }
 
   async createOrder(order: Order): Promise<DocumentReference<Order>> {
     const userId = await this.inventoryData.requireUserId();
-    const products = await this.getCatalog(userId);
+    const products = await this.getCatalog(userId, order.items);
     const items = this.validateItems(order.items);
     const orderRef = doc(collection(this.firestore, 'orders'));
     const batch = writeBatch(this.firestore);
@@ -60,7 +60,7 @@ export class OrderService {
     const userId = await this.inventoryData.requireUserId();
     const orderRef = doc(this.firestore, 'orders', id);
     const legacyIds = await this.packingQueue.legacyPackingIds(orderRef, userId);
-    const products = value.items ? await this.getCatalog(userId) : undefined;
+    const products = value.items ? await this.getCatalog(userId, value.items) : undefined;
 
     await runTransaction(this.firestore, async transaction => {
       const orderSnap = await transaction.get(orderRef);
@@ -156,14 +156,21 @@ export class OrderService {
     });
   }
 
-  private async getCatalog(userId: string): Promise<Map<string, Product>> {
-    const products = await getDocs(this.inventoryData.ownedQuery('products', userId));
+  private async getCatalog(userId: string, items: OrderItem[]): Promise<Map<string, Product>> {
+    const skus = Array.from(new Set(items.map(item => item.product_no)));
+    const queries: ReturnType<InventoryDataService['ownedQuery']>[] = [];
+    for (let i = 0; i < skus.length; i += 30) {
+      queries.push(this.inventoryData.ownedQuery('products', userId, where('product_no', 'in', skus.slice(i, i + 30))));
+    }
+    const results = await Promise.all(queries.map(q => getDocs(q)));
     const catalog = new Map<string, Product>();
-    for (const snapshot of products.docs) {
+    for (const snapshot of results.flatMap(result => result.docs)) {
       const product = { ...snapshot.data(), id: snapshot.id } as Product;
-      if (!product.deleted) {
-        catalog.set(product.product_no, product);
+      if (product.deleted) continue;
+      if (catalog.has(product.product_no)) {
+        throw new Error('Multiple catalog products match SKU ' + product.product_no + '. Resolve duplicates before ordering.');
       }
+      catalog.set(product.product_no, product);
     }
     return catalog;
   }

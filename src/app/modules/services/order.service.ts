@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { DocumentReference, Firestore, collection, doc, docData, getDocs, runTransaction, serverTimestamp, where, writeBatch } from '@angular/fire/firestore';
+import { DocumentReference, Firestore, collection, doc, docData, getDocs, runTransaction, serverTimestamp, where } from '@angular/fire/firestore';
 import { Observable, map } from 'rxjs';
-import { Order, OrderItem } from '../model/order.model';
+import { orderTotals } from './order-totals';
+import { CreateOrderInput, UpdateOrderInput, Order, OrderItem } from '../model/order.model';
 import { PackingItem } from '../model/packing-item.model';
 import { Product } from '../model/product.model';
 import { InventoryDataService } from './inventory-data.service';
@@ -21,56 +22,56 @@ export class OrderService {
     return new Map(Array.from(products, ([sku, product]) => [sku, Number(product.costPrice) || 0]));
   }
 
-  async createOrder(order: Order): Promise<DocumentReference<Order>> {
+  async createOrder(order: CreateOrderInput): Promise<DocumentReference<Order>> {
     const userId = await this.inventoryData.requireUserId();
-    const products = await this.getCatalog(userId, order.items);
-    const items = this.validateItems(order.items);
+    const lines = this.validateItems(order.items);
+    const products = await this.getCatalog(userId, lines);
+    const items = this.snapshotCosts(lines, products);
     const orderRef = doc(collection(this.firestore, 'orders'));
-    const batch = writeBatch(this.firestore);
-    const packingItemIds = this.getQuantities(items).map(([sku, quantity]) => {
-      const product = this.requireProduct(products, sku);
-      return this.packingQueue.stageItem(batch, userId, {
-        orderId: orderRef.id,
-        ...(order.id ? { externalOrderId: order.id } : {}),
-        productId: sku,
-        catalogProductId: product.id,
-        productName: product.product_name,
-        quantityToPack: quantity,
-        warehouseId: '',
-        status: 'pending',
-        customerName: order.customer_name,
-        deliveryAddress: order.delivery_address,
-      }).id;
-    });
+    const totals = this.totals(items, order.delivery_cost, order.discount);
 
-    const { id, ...fields } = order;
-    batch.set(orderRef, {
-      ...fields,
-      items,
-      userId,
-      packingItemIds,
-      totalEarnings: this.calculateEarnings(items, products),
-      created_date: serverTimestamp(),
+    await runTransaction(this.firestore, async transaction => {
+      const packingItemIds = this.getQuantities(items).map(([sku, quantity]) => {
+        const product = this.requireProduct(products, sku);
+        const externalOrderId = order.id;
+        return this.packingQueue.stageItem(transaction, userId, {
+          orderId: orderRef.id,
+          ...(externalOrderId ? { externalOrderId } : {}),
+          productId: sku,
+          catalogProductId: product.id,
+          productName: product.product_name,
+          quantityToPack: quantity,
+          warehouseId: '',
+          status: 'pending',
+          customerName: order.customer_name,
+          deliveryAddress: order.delivery_address,
+        }).id;
+      });
+      transaction.set(orderRef, {
+        ...this.editableFields(order), ...totals, items, userId, packingItemIds,
+        channel: order.channel || 'Direct Store',
+        status: 'Pending', created_date: serverTimestamp(),
+      });
     });
-    await batch.commit();
     return orderRef as DocumentReference<Order>;
   }
 
-  async updateOrder(id: string, value: Partial<Order>): Promise<void> {
+  async updateOrder(id: string, value: UpdateOrderInput): Promise<void> {
     const userId = await this.inventoryData.requireUserId();
     const orderRef = doc(this.firestore, 'orders', id);
     const legacyIds = await this.packingQueue.legacyPackingIds(orderRef, userId);
-    const products = value.items ? await this.getCatalog(userId, value.items) : undefined;
+    const lines = value.items && this.validateItems(value.items);
+    const products = lines ? await this.getCatalog(userId, lines) : new Map<string, Product>();
 
     await runTransaction(this.firestore, async transaction => {
       const orderSnap = await transaction.get(orderRef);
       if (!orderSnap.exists()) {
         throw new Error('Order no longer exists.');
       }
-      const current = orderSnap.data() as Order & { packingItemIds?: string[] };
-      const { id, ...fields } = value;
+      const current = orderSnap.data() as Order;
+      const fields = this.editableFields({ ...current, ...value });
       const updated = { ...current, ...fields };
-      const items = fields.items ? this.validateItems(fields.items) : current.items;
+      const items = lines ?? current.items;
       const quantities = this.getQuantities(items);
       const currentQuantities = this.getQuantities(current.items);
       const packingChanged = JSON.stringify(quantities) !== JSON.stringify(currentQuantities);
@@ -114,9 +115,20 @@ export class OrderService {
         }
       }
 
+      const repriced = packingChanged || items.some((line, index) =>
+        line.product_no !== current.items[index]?.product_no || line.item_cost !== current.items[index]?.item_cost ||
+        line.quantity !== current.items[index]?.quantity) || items.length !== current.items.length;
+      const chargesChanged = fields.discount !== current.discount || fields.delivery_cost !== current.delivery_cost;
+      const saleItems = repriced ? this.snapshotCosts(items, products, current.items) : current.items;
+      const totals = this.totals(saleItems, fields.delivery_cost, fields.discount);
+      // Legacy sales may only have an aggregate profit. Never substitute today's costs for a contact edit.
+      if (!repriced && chargesChanged && current.totalEarnings != null && saleItems.some(line => line.unitCostAtSale == null)) {
+        totals.totalEarnings = Math.round((current.totalEarnings + (current.discount || 0) - fields.discount) * 100) / 100;
+      }
       transaction.update(orderRef, {
         ...fields,
-        ...(fields.items ? { items, totalEarnings: this.calculateEarnings(items, products) } : {}),
+        ...(repriced ? { items: saleItems } : {}),
+        ...(repriced || chargesChanged ? totals : {}),
         packingItemIds,
         update_date: serverTimestamp(),
       });
@@ -205,11 +217,34 @@ export class OrderService {
     return Array.from(quantities).sort(([a], [b]) => a.localeCompare(b));
   }
 
-  private calculateEarnings(items: OrderItem[], products: Map<string, Product>): number {
-    return items.reduce((total, item) => {
-      const cost = Number(products.get(item.product_no)?.costPrice) || 0;
-      return total + (item.item_cost - cost) * item.quantity;
-    }, 0);
+  private editableFields(order: CreateOrderInput) {
+    const { customer_name, telephone, delivery_address, payment_type, delivery_cost, discount } = order;
+    return { customer_name, telephone, delivery_address, payment_type, delivery_cost, discount };
+  }
+
+  private snapshotCosts(items: OrderItem[], products: Map<string, Product>, previous: OrderItem[] = []) {
+    const prior = new Map(previous.map(line => [line.product_no, line]));
+    return items.map(line => {
+      const saved = prior.get(line.product_no);
+      const product = products.get(line.product_no);
+      if (saved?.catalogProductId && product && saved.catalogProductId !== product.id) {
+        throw new Error('This SKU now belongs to a different product.');
+      }
+      return {
+        ...line,
+        catalogProductId: saved?.catalogProductId ?? this.requireProduct(products, line.product_no).id,
+        unitCostAtSale: saved?.unitCostAtSale ?? Number(this.requireProduct(products, line.product_no).costPrice ?? 0),
+      };
+    });
+  }
+
+  private totals(items: OrderItem[], delivery: number, discount: number) {
+    const totals = orderTotals(items, delivery, discount);
+    if (![delivery, discount, totals.total_cost].every(n => Number.isFinite(n) && n >= 0) ||
+        !Number.isFinite(totals.totalEarnings)) {
+      throw new Error('Check delivery, discount and order amounts.');
+    }
+    return totals;
   }
 
   private orderTime(order: Order): number {

@@ -28,12 +28,18 @@ export class OrderService {
     const products = await this.getCatalog(userId, lines);
     const items = this.snapshotCosts(lines, products);
     const orderRef = doc(collection(this.firestore, 'orders'));
+    const ebay = order.ebayOrderNumber?.trim();
+    const key = ebay ? this.inventoryData.key(userId, 'ebay', ebay) : undefined;
     const totals = this.totals(items, order.delivery_cost, order.discount);
 
     await runTransaction(this.firestore, async transaction => {
+      if (key && (await transaction.get(key)).exists()) {
+        throw new Error('This eBay order number has already been recorded.');
+      }
+      if (key) transaction.set(key, { orderId: orderRef.id });
       const packingItemIds = this.getQuantities(items).map(([sku, quantity]) => {
         const product = this.requireProduct(products, sku);
-        const externalOrderId = order.id;
+        const externalOrderId = ebay || order.id;
         return this.packingQueue.stageItem(transaction, userId, {
           orderId: orderRef.id,
           ...(externalOrderId ? { externalOrderId } : {}),
@@ -49,7 +55,7 @@ export class OrderService {
       });
       transaction.set(orderRef, {
         ...this.editableFields(order), ...totals, items, userId, packingItemIds,
-        channel: order.channel || 'Direct Store',
+        ...(ebay ? { ebayOrderNumber: ebay, channel: 'eBay' } : { channel: order.channel || 'Direct Store' }),
         status: 'Pending', created_date: serverTimestamp(),
       });
     });
@@ -92,6 +98,7 @@ export class OrderService {
             const product = this.requireProduct(products, sku);
             return this.packingQueue.stageItem(transaction, userId, {
               orderId: orderRef.id,
+              ...(current.ebayOrderNumber ? { externalOrderId: current.ebayOrderNumber } : {}),
               productId: sku,
               catalogProductId: product.id,
               productName: product.product_name,
@@ -162,6 +169,11 @@ export class OrderService {
       const existing = packing.filter(item => item.exists());
       if (existing.some(item => ['packed', 'shipped'].includes((item.data() as PackingItem).status))) {
         throw new Error('Orders with packed or shipped items are kept in the order history.');
+      }
+      const ebay = order.data().ebayOrderNumber;
+      if (ebay) {
+        const key = this.inventoryData.key(userId, 'ebay', ebay);
+        if ((await transaction.get(key)).data()?.orderId === id) transaction.delete(key);
       }
       existing.forEach(item => transaction.delete(item.ref));
       transaction.delete(orderRef);

@@ -45,21 +45,24 @@ describe('OrderFormComponent', () => {
   it('saves a new order with the computed total', async () => {
     fixture.detectChanges();
     const form = fixture.componentInstance;
-    form.orderForm.patchValue(fields);
+    form.orderForm.patchValue({ ...fields, ebayOrderNumber: '12-34567-89012' });
     await form.onSubmit();
-    expect(orders.createOrder).toHaveBeenCalledWith(jasmine.objectContaining({ items: [item], total_cost: 25 }));
+    expect(orders.createOrder).toHaveBeenCalledWith(jasmine.objectContaining({ items: [item], total_cost: 25, ebayOrderNumber: '12-34567-89012' }));
     expect(navigate).toHaveBeenCalledWith(['/order']);
   });
 
   it('loads and updates an existing order through the same form', async () => {
     route.snapshot.paramMap = convertToParamMap({ id: 'order-123' });
-    orders.getOrderById.and.returnValue(of(fields));
+    orders.getOrderById.and.returnValue(of({ ...fields, status: 'Processing', ebayOrderNumber: '12-34567-89012' }));
     fixture.detectChanges();
     await fixture.whenStable();
     const form = fixture.componentInstance;
     form.itemForms.at(0).patchValue({ quantity: 3 });
     await form.onSubmit();
     expect(orders.updateOrder).toHaveBeenCalledWith('order-123', jasmine.objectContaining({ total_cost: 35 }));
+    const changes = orders.updateOrder.calls.mostRecent().args[1];
+    expect('status' in changes).toBeFalse();
+    expect('ebayOrderNumber' in changes).toBeFalse();
     expect(orders.createOrder).not.toHaveBeenCalled();
   });
 });

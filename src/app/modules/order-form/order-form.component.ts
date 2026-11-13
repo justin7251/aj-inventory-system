@@ -1,9 +1,10 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
+import { orderTotals } from '../services/order-totals';
 import { OrderItem } from '../model/order.model';
 import { Product } from '../model/product.model';
 import { OrderService } from '../services/order.service';
@@ -22,27 +23,25 @@ export class OrderFormComponent implements OnInit {
   loading = false;
   saving = false;
   errorMessage = '';
-  orderForm: UntypedFormGroup;
+  private readonly fb = inject(NonNullableFormBuilder);
+  readonly orderForm = this.fb.group({
+    ebayOrderNumber: ['', Validators.maxLength(100)],
+    customer_name: ['', Validators.required],
+    telephone: this.fb.control<string | number>('', Validators.required),
+    delivery_address: [''],
+    payment_type: ['', Validators.required],
+    delivery_cost: [0, [Validators.required, Validators.min(0)]],
+    discount: [0, [Validators.required, Validators.min(0)]],
+    items: this.fb.array<ReturnType<OrderFormComponent['itemGroup']>>([], Validators.required),
+  });
 
   constructor(
     private router: Router,
     private route: ActivatedRoute,
     private orders: OrderService,
     private products: ProductService,
-    private fb: UntypedFormBuilder,
     private snackBar: MatSnackBar
-  ) {
-    this.orderForm = this.fb.group({
-      customer_name: ['', Validators.required],
-      telephone: ['', Validators.required],
-      delivery_address: [''],
-      payment_type: ['', Validators.required],
-      delivery_cost: [0, Validators.min(0)],
-      discount: [0, Validators.min(0)],
-      items: this.fb.array([], Validators.required),
-      status: ['Pending', Validators.required],
-    });
-  }
+  ) {}
 
   get isEditMode(): boolean {
     return !!this.orderId;
@@ -66,7 +65,7 @@ export class OrderFormComponent implements OnInit {
       if (!order) {
         throw new Error('Order was not found.');
       }
-      this.orderForm.patchValue({ ...order, status: order.status || 'Pending' });
+      this.orderForm.patchValue(order);
       (order.items ?? []).forEach(item => this.addItem(item));
     } catch {
       this.errorMessage = 'Could not load this order.';
@@ -75,17 +74,21 @@ export class OrderFormComponent implements OnInit {
     }
   }
 
-  get itemForms(): UntypedFormArray {
-    return this.orderForm.get('items') as UntypedFormArray;
+  get itemForms() {
+    return this.orderForm.controls.items;
   }
 
   addItem(item?: OrderItem): void {
-    this.itemForms.push(this.fb.group({
+    this.itemForms.push(this.itemGroup(item));
+  }
+
+  private itemGroup(item?: OrderItem) {
+    return this.fb.group({
       product_no: [item?.product_no ?? '', Validators.required],
       product_name: [item?.product_name ?? ''],
       quantity: [item?.quantity ?? 1, [Validators.required, Validators.min(1)]],
       item_cost: [item?.item_cost ?? 0, [Validators.required, Validators.min(0)]],
-    }));
+    });
   }
 
   selectProduct(index: number, sku: string): void {
@@ -101,15 +104,14 @@ export class OrderFormComponent implements OnInit {
 
   get total(): number {
     const parts = this.orderForm.getRawValue();
-    const subtotal = parts.items.reduce((sum: number, item: OrderItem) => sum + Number(item.quantity) * Number(item.item_cost), 0);
-    return Number((subtotal + Number(parts.delivery_cost) - Number(parts.discount)).toFixed(2));
+    return orderTotals(parts.items, parts.delivery_cost, parts.discount).total_cost;
   }
 
   async onSubmit(): Promise<void> {
     if (this.loading || this.saving) {
       return;
     }
-    if (this.orderForm.invalid) {
+    if (this.orderForm.invalid || this.total < 0) {
       this.orderForm.markAllAsTouched();
       return;
     }
@@ -119,7 +121,8 @@ export class OrderFormComponent implements OnInit {
     const data = { ...this.orderForm.getRawValue(), total_cost: this.total };
     try {
       if (this.orderId) {
-        await this.orders.updateOrder(this.orderId, data);
+        const { ebayOrderNumber, ...changes } = data;
+        await this.orders.updateOrder(this.orderId, changes);
       } else {
         await this.orders.createOrder(data);
       }

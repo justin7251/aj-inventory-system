@@ -4,6 +4,10 @@
   <p *ngIf="loading" role="status">Loading order...</p>
   <form *ngIf="!loading" [formGroup]="orderForm" (ngSubmit)="onSubmit()">
     <div class="example-container">
+      <mat-form-field *ngIf="!isEditMode || orderForm.controls.ebayOrderNumber.value">
+        <mat-label>eBay order number (optional)</mat-label>
+        <input matInput formControlName="ebayOrderNumber" [readonly]="isEditMode" maxlength="100">
+      </mat-form-field>
       <mat-form-field><mat-label>Customer name</mat-label><input matInput formControlName="customer_name"></mat-form-field>
       <mat-form-field><mat-label>Telephone</mat-label><input matInput type="tel" formControlName="telephone"></mat-form-field>
       <mat-form-field><mat-label>Delivery address</mat-label><input matInput formControlName="delivery_address"></mat-form-field>
@@ -30,8 +34,9 @@
       <mat-form-field><mat-label>Discount</mat-label><input matInput type="number" min="0" step="0.01" formControlName="discount"></mat-form-field>
       <mat-form-field><mat-label>Total</mat-label><input matInput [value]="total | number:'1.2-2'" readonly></mat-form-field>
     </div>
+    <p *ngIf="total < 0" role="alert">Discount cannot exceed the order total.</p>
     <div class="btn_wrapper">
-      <button type="submit" mat-flat-button color="primary" [disabled]="saving || orderForm.invalid">Save order</button>
+      <button type="submit" mat-flat-button color="primary" [disabled]="saving || orderForm.invalid || total < 0">Save order</button>
       <a mat-button routerLink="/order">Cancel</a>
     </div>
   </form>

@@ -33,7 +33,7 @@
       <table mat-table [dataSource]="dataSource" id="table">
         <ng-container matColumnDef="customer_name">
           <th mat-header-cell *matHeaderCellDef>Customer</th>
-          <td mat-cell *matCellDef="let element">{{element.customer_name}}</td>
+          <td mat-cell *matCellDef="let element">{{element.customer_name}}<div *ngIf="element.ebayOrderNumber">eBay {{element.ebayOrderNumber}}</div></td>
         </ng-container>
 
         <ng-container matColumnDef="created_date">

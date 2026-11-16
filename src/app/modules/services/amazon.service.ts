@@ -123,8 +123,7 @@ export class AmazonService {
       product_no: item.SKU || item.ASIN, // Prefer SKU, fallback to ASIN
       product_name: item.Title || 'N/A',
       quantity: item.QuantityOrdered,
-      item_cost: parseFloat(item.ItemPrice?.Amount || '0') * item.QuantityOrdered, // Line item total
-      // unit_price: parseFloat(item.ItemPrice?.Amount || '0'), // If needed
+      item_cost: parseFloat(item.ItemPrice?.Amount || '0'),
     }));
 
     let deliveryCost = 0; // MWS often has shipping per item or order promotion

@@ -132,9 +132,7 @@ export class ShopifyService {
       product_no: item.sku || `shopify_pid_${item.product_id}_vid_${item.variant_id || item.id}`, // Fallback if SKU is missing
       product_name: item.title + (item.variant_title ? ` - ${item.variant_title}` : ''),
       quantity: item.quantity,
-      // Shopify's item.price is per unit. Our OrderItem.item_cost is line item total.
-      item_cost: parseFloat(item.price) * item.quantity, // Calculate line item total
-      // unit_price: parseFloat(item.price), // If we need to store unit price explicitly
+      item_cost: parseFloat(item.price),
     }));
 
     let deliveryCost = 0;

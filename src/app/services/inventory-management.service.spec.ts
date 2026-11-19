@@ -45,7 +45,7 @@ describe('InventoryManagementService', () => {
 
     // Initialize service with mock data for each test
     // @ts-ignore access private member for test setup
-    service.products.next([...mockProducts]);
+    service.products.next(structuredClone(mockProducts));
     // @ts-ignore
     service.salesOrders.next([...mockSalesOrders]);
     // @ts-ignore
@@ -208,7 +208,7 @@ describe('InventoryManagementService', () => {
     it('should generate no POs if no items need reordering', async () => {
        // Reset TEST001 to not need reordering (its default state)
        // @ts-ignore
-       service.products.next([...mockProducts]); // TEST001 stock is 100, won't need reorder. TEST002 also won't.
+       service.products.next(structuredClone(mockProducts)); // TEST001 stock is 100, won't need reorder. TEST002 also won't.
 
        const generatedPOs = await service.runAutomatedReorderingProcess();
        expect(generatedPOs.length).toBe(0);

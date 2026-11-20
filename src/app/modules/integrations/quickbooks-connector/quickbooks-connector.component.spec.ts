@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { QuickbooksConnectorComponent } from './quickbooks-connector.component';
 import { QuickBooksService } from '../../services/quickbooks.service';
@@ -56,6 +56,9 @@ describe('QuickbooksConnectorComponent', () => {
 
   describe('syncAllData', () => {
     it('should set isLoading to true and reset messages', () => {
+      quickbooksService.syncInvoices.and.returnValue(NEVER);
+      quickbooksService.syncPayments.and.returnValue(NEVER);
+      quickbooksService.syncCustomers.and.returnValue(NEVER);
       component.syncAllData();
       expect(component.isLoading).toBeTrue();
       expect(component.errorMessages.length).toBe(0);
@@ -100,6 +103,7 @@ describe('QuickbooksConnectorComponent', () => {
 
   describe('fetchInvoicesFromQuickBooks', () => {
     it('should set isLoading and reset messages/data', () => {
+      quickbooksService.fetchQuickBooksInvoices.and.returnValue(NEVER);
       component.fetchInvoicesFromQuickBooks();
       expect(component.isLoading).toBeTrue();
       expect(component.errorMessages.length).toBe(0);

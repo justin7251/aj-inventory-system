@@ -4,7 +4,8 @@ import { QuickBooksService } from './quickbooks.service';
 import { environment } from '../../../environments/environment';
 
 describe('QuickBooksService', () => {
-  let service: QuickBooksService;
+  const original = environment.quickbooksApiConfig;
+  const service = () => TestBed.inject(QuickBooksService);
   let httpMock: HttpTestingController;
 
   // Define a basic structure for RawQuickBooksInvoice for testing purposes
@@ -28,7 +29,6 @@ describe('QuickBooksService', () => {
       imports: [HttpClientTestingModule],
       providers: [QuickBooksService]
     });
-    service = TestBed.inject(QuickBooksService);
     httpMock = TestBed.inject(HttpTestingController);
 
     environment.quickbooksApiConfig = {
@@ -40,28 +40,27 @@ describe('QuickBooksService', () => {
   });
 
   afterEach(() => {
+    environment.quickbooksApiConfig = original;
     httpMock.verify();
   });
 
   it('should be created', () => {
-    expect(service).toBeTruthy();
+    expect(service()).toBeTruthy();
   });
 
   describe('syncInvoices', () => {
-    it('should simulate success and log if API endpoint is set (mock)', (done) => {
-      spyOn(console, 'warn');
-      const appInvoices = [{ id: 'appInv1', amount: 150 }];
-      service.syncInvoices(appInvoices).subscribe(result => {
-        expect(result).toBe(true);
-        expect(console.warn).toHaveBeenCalledWith('QuickBooksService: Actual API call for syncInvoices not implemented. Simulating success.');
-        done();
-      });
+    it('posts invoices to the configured endpoint', () => {
+      const invoices = [{ id: 'appInv1' }];
+      service().syncInvoices(invoices).subscribe(ok => expect(ok).toBeTrue());
+      const req = httpMock.expectOne({ method: 'POST', url: 'https://mock-quickbooks-api.com/invoice' });
+      expect(req.request.body).toEqual(invoices);
+      req.flush({});
     });
     it('should simulate success and log if API endpoint is NOT set (mock)', (done) => {
       environment.quickbooksApiConfig.endpoint = undefined;
       spyOn(console, 'log');
       const appInvoices = [{ id: 'appInv1', amount: 150 }];
-      service.syncInvoices(appInvoices).subscribe(result => {
+      service().syncInvoices(appInvoices).subscribe(result => {
         expect(result).toBe(true);
         expect(console.log).toHaveBeenCalledWith('QuickBooksService: Simulating invoice sync (mock). Data:', appInvoices);
         done();
@@ -71,7 +70,7 @@ describe('QuickBooksService', () => {
 
   describe('fetchQuickBooksInvoices', () => {
     it('should fetch invoices from mockDataUrlPrefix if configured', (done) => {
-      service.fetchQuickBooksInvoices().subscribe(invoices => {
+      service().fetchQuickBooksInvoices().subscribe(invoices => {
         expect(invoices.length).toBe(2);
         expect(invoices[0].Id).toBe("1");
         done();
@@ -81,28 +80,20 @@ describe('QuickBooksService', () => {
       req.flush(mockInvoices);
     });
 
-    it('should return hardcoded mock invoices if mockDataUrlPrefix is not set but API endpoint is', (done) => {
+    it('loads invoices from the configured endpoint without a fixture', () => {
       environment.quickbooksApiConfig.mockDataUrlPrefix = undefined;
-      spyOn(console, 'warn');
-      const hardcoded = (service as any).getHardcodedMockInvoices();
-
-      service.fetchQuickBooksInvoices().subscribe(invoices => {
-        expect(invoices.length).toBe(hardcoded.length);
-        expect(console.warn).toHaveBeenCalledWith('QuickBooksService: Actual API call for fetchQuickBooksInvoices not implemented. Returning mock data.');
-        if (hardcoded.length > 0) {
-            expect(invoices[0].Id).toEqual(hardcoded[0].Id);
-        }
-        done();
-      });
+      service().fetchQuickBooksInvoices().subscribe(rows => expect(rows.length).toBe(2));
+      httpMock.expectOne({ method: 'GET', url: 'https://mock-quickbooks-api.com/query?query=SELECT * FROM Invoice' })
+        .flush(mockInvoices);
     });
 
     it('should return hardcoded mock invoices if neither mockDataUrlPrefix nor API endpoint is set', (done) => {
         environment.quickbooksApiConfig.mockDataUrlPrefix = undefined;
         environment.quickbooksApiConfig.endpoint = undefined;
         spyOn(console, 'error');
-        const hardcoded = (service as any).getHardcodedMockInvoices();
+        const hardcoded = (service() as any).getHardcodedMockInvoices();
 
-        service.fetchQuickBooksInvoices().subscribe(invoices => {
+        service().fetchQuickBooksInvoices().subscribe(invoices => {
           expect(invoices.length).toBe(hardcoded.length);
           expect(console.error).toHaveBeenCalledWith('QuickBooksService: No API endpoint or mock data URL. Returning hardcoded mock invoices.');
            if (hardcoded.length > 0) {
@@ -114,7 +105,7 @@ describe('QuickBooksService', () => {
 
 
     it('should return an empty array on HTTP error when using mockDataUrlPrefix', (done) => {
-        service.fetchQuickBooksInvoices().subscribe(invoices => {
+        service().fetchQuickBooksInvoices().subscribe(invoices => {
         expect(invoices).toEqual([]);
         done();
       });
@@ -123,24 +114,19 @@ describe('QuickBooksService', () => {
     });
   });
 
-  describe('syncPayments', () => {
-    it('should simulate success and log (mock implementation)', (done) => {
-      // Similar to syncInvoices, test both cases: endpoint defined or not
-      environment.quickbooksApiConfig.endpoint = 'https://mock-quickbooks-api.com';
-      spyOn(console, 'warn');
-      service.syncPayments([{id: 'pay1'}]).subscribe(result => {
-        expect(result).toBe(true);
-        expect(console.warn).toHaveBeenCalledWith('QuickBooksService: Actual API call for syncPayments not implemented. Simulating success.');
-        done();
-      });
-    });
+  it('posts payments to the configured endpoint', () => {
+    const payments = [{ id: 'pay1' }];
+    service().syncPayments(payments).subscribe(ok => expect(ok).toBeTrue());
+    const req = httpMock.expectOne({ method: 'POST', url: 'https://mock-quickbooks-api.com/payment' });
+    expect(req.request.body).toEqual(payments);
+    req.flush({});
   });
 
   describe('syncCustomers', () => {
     it('should simulate success and log (mock implementation)', (done) => {
       environment.quickbooksApiConfig.endpoint = undefined;
       spyOn(console, 'log');
-      service.syncCustomers([{id: 'cust1'}]).subscribe(result => {
+      service().syncCustomers([{id: 'cust1'}]).subscribe(result => {
         expect(result).toBe(true);
         expect(console.log).toHaveBeenCalledWith('QuickBooksService: Simulating customer sync (mock). Data:', [{id: 'cust1'}]);
         done();

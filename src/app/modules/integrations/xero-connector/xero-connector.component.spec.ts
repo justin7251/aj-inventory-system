@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { XeroConnectorComponent } from './xero-connector.component';
 import { XeroService } from '../../services/xero.service';
@@ -56,6 +56,9 @@ describe('XeroConnectorComponent', () => {
 
   describe('syncDataToXero', () => {
     it('should set isLoading to true and reset messages', () => {
+      xeroService.syncInvoicesToXero.and.returnValue(NEVER);
+      xeroService.syncPaymentsToXero.and.returnValue(NEVER);
+      xeroService.syncContactsToXero.and.returnValue(NEVER);
       component.syncDataToXero();
       expect(component.isLoading).toBeTrue();
       expect(component.errorMessages.length).toBe(0);
@@ -95,6 +98,7 @@ describe('XeroConnectorComponent', () => {
 
   describe('fetchInvoicesFromXero', () => {
     it('should set isLoading and reset messages/data', () => {
+      xeroService.fetchInvoicesFromXero.and.returnValue(NEVER);
       component.fetchInvoicesFromXero();
       expect(component.isLoading).toBeTrue();
       expect(component.errorMessages.length).toBe(0);

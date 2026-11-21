@@ -4,7 +4,8 @@ import { XeroService } from './xero.service';
 import { environment } from '../../../environments/environment';
 
 describe('XeroService', () => {
-  let service: XeroService;
+  const original = environment.xeroApiConfig;
+  const service = () => TestBed.inject(XeroService);
   let httpMock: HttpTestingController;
 
   interface RawXeroInvoice { // Basic structure for testing
@@ -30,7 +31,6 @@ describe('XeroService', () => {
       imports: [HttpClientTestingModule],
       providers: [XeroService]
     });
-    service = TestBed.inject(XeroService);
     httpMock = TestBed.inject(HttpTestingController);
 
     environment.xeroApiConfig = {
@@ -42,27 +42,27 @@ describe('XeroService', () => {
   });
 
   afterEach(() => {
+    environment.xeroApiConfig = original;
     httpMock.verify();
   });
 
   it('should be created', () => {
-    expect(service).toBeTruthy();
+    expect(service()).toBeTruthy();
   });
 
   describe('syncInvoicesToXero', () => {
-    it('should simulate success and log if API endpoint is set (mock)', (done) => {
-      spyOn(console, 'warn');
-      service.syncInvoicesToXero([{ id: 'appInv1' }]).subscribe(result => {
-        expect(result).toBe(true);
-        expect(console.warn).toHaveBeenCalledWith('XeroService: Actual API call for syncInvoicesToXero not implemented. Simulating success.');
-        done();
-      });
+    it('posts invoices to the configured endpoint', () => {
+      const invoices = [{ id: 'appInv1' }];
+      service().syncInvoicesToXero(invoices).subscribe(ok => expect(ok).toBeTrue());
+      const req = httpMock.expectOne({ method: 'POST', url: 'https://mock-xero-api.com/Invoices' });
+      expect(req.request.body).toEqual({ Invoices: invoices });
+      req.flush({});
     });
     it('should simulate success and log if API endpoint is NOT set (mock)', (done) => {
       environment.xeroApiConfig.endpoint = undefined;
       spyOn(console, 'log');
       const appInvoices = [{ id: 'appInv1' }];
-      service.syncInvoicesToXero(appInvoices).subscribe(result => {
+      service().syncInvoicesToXero(appInvoices).subscribe(result => {
         expect(result).toBe(true);
         expect(console.log).toHaveBeenCalledWith('XeroService: Simulating invoice sync to Xero (mock). Data:', appInvoices);
         done();
@@ -72,7 +72,7 @@ describe('XeroService', () => {
 
   describe('fetchInvoicesFromXero', () => {
     it('should fetch invoices from mockDataUrlPrefix if configured', (done) => {
-      service.fetchInvoicesFromXero().subscribe(invoices => {
+      service().fetchInvoicesFromXero().subscribe(invoices => {
         expect(invoices.length).toBe(2);
         expect(invoices[0].InvoiceID).toBe("x1");
         done();
@@ -82,19 +82,11 @@ describe('XeroService', () => {
       req.flush(mockXeroInvoicesResponse); // Respond with the wrapped structure
     });
 
-     it('should return hardcoded mock invoices if mockDataUrlPrefix is not set but API endpoint is', (done) => {
+     it('loads invoices from the configured endpoint without a fixture', () => {
       environment.xeroApiConfig.mockDataUrlPrefix = undefined;
-      spyOn(console, 'warn');
-      const hardcoded = (service as any).getHardcodedMockXeroInvoices();
-
-      service.fetchInvoicesFromXero().subscribe(invoices => {
-        expect(invoices.length).toBe(hardcoded.length);
-        expect(console.warn).toHaveBeenCalledWith('XeroService: Actual API call for fetchInvoicesFromXero not implemented. Returning mock data.');
-        if(hardcoded.length > 0) {
-            expect(invoices[0].InvoiceID).toEqual(hardcoded[0].InvoiceID);
-        }
-        done();
-      });
+      service().fetchInvoicesFromXero().subscribe(rows => expect(rows.length).toBe(2));
+      httpMock.expectOne({ method: 'GET', url: 'https://mock-xero-api.com/Invoices' })
+        .flush(mockXeroInvoicesResponse);
     });
 
 
@@ -102,9 +94,9 @@ describe('XeroService', () => {
         environment.xeroApiConfig.mockDataUrlPrefix = undefined;
         environment.xeroApiConfig.endpoint = undefined;
         spyOn(console, 'error');
-        const hardcoded = (service as any).getHardcodedMockXeroInvoices();
+        const hardcoded = (service() as any).getHardcodedMockXeroInvoices();
 
-        service.fetchInvoicesFromXero().subscribe(invoices => {
+        service().fetchInvoicesFromXero().subscribe(invoices => {
           expect(invoices.length).toBe(hardcoded.length);
           expect(console.error).toHaveBeenCalledWith('XeroService: No API endpoint or mock data URL for Xero. Returning hardcoded mock invoices.');
           if(hardcoded.length > 0) {
@@ -115,7 +107,7 @@ describe('XeroService', () => {
       });
 
     it('should return an empty array on HTTP error when using mockDataUrlPrefix', (done) => {
-      service.fetchInvoicesFromXero().subscribe(invoices => {
+      service().fetchInvoicesFromXero().subscribe(invoices => {
         expect(invoices).toEqual([]);
         done();
       });
@@ -124,7 +116,7 @@ describe('XeroService', () => {
     });
 
     it('should handle cases where Invoices property might be missing in mock file response', (done) => {
-        service.fetchInvoicesFromXero().subscribe(invoices => {
+        service().fetchInvoicesFromXero().subscribe(invoices => {
           expect(invoices).toEqual([]); // Should default to empty array
           done();
         });
@@ -133,15 +125,12 @@ describe('XeroService', () => {
       });
   });
 
-  describe('syncPaymentsToXero', () => {
-    it('should simulate success and log (mock)', (done) => {
-      spyOn(console, 'warn'); // Assuming endpoint is set by default from beforeEach
-      service.syncPaymentsToXero([{ id: 'pay1' }]).subscribe(result => {
-        expect(result).toBe(true);
-        expect(console.warn).toHaveBeenCalledWith('XeroService: Actual API call for syncPaymentsToXero not implemented. Simulating success.');
-        done();
-      });
-    });
+  it('posts payments to the configured endpoint', () => {
+    const payments = [{ id: 'pay1' }];
+    service().syncPaymentsToXero(payments).subscribe(ok => expect(ok).toBeTrue());
+    const req = httpMock.expectOne({ method: 'POST', url: 'https://mock-xero-api.com/Payments' });
+    expect(req.request.body).toEqual({ Payments: payments });
+    req.flush({});
   });
 
   describe('syncContactsToXero', () => {
@@ -149,7 +138,7 @@ describe('XeroService', () => {
       environment.xeroApiConfig.endpoint = undefined; // Test the other path
       spyOn(console, 'log');
       const contacts = [{ id: 'contact1' }];
-      service.syncContactsToXero(contacts).subscribe(result => {
+      service().syncContactsToXero(contacts).subscribe(result => {
         expect(result).toBe(true);
         expect(console.log).toHaveBeenCalledWith('XeroService: Simulating contact sync to Xero (mock). Data:', contacts);
         done();

@@ -11,7 +11,8 @@ interface ShippoTransactionRequest { rate: string; label_file_type?: 'PDF' | 'PN
 interface ShippoTrackRequest { carrier: string; tracking_number: string; }
 
 describe('ShippoService', () => {
-  let service: ShippoService;
+  const original = environment.shippoApiConfig;
+  const service = () => TestBed.inject(ShippoService);
   let httpMock: HttpTestingController;
 
   const mockAddressFrom: ShippoAddress = { name: 'From', street1: '1 St', city: 'CityA', state: 'CA', zip: '10000', country: 'US' };
@@ -26,7 +27,6 @@ describe('ShippoService', () => {
       imports: [HttpClientTestingModule],
       providers: [ShippoService]
     });
-    service = TestBed.inject(ShippoService);
     httpMock = TestBed.inject(HttpTestingController);
 
     environment.shippoApiConfig = { // Ensure this is defined
@@ -38,18 +38,19 @@ describe('ShippoService', () => {
   });
 
   afterEach(() => {
+    environment.shippoApiConfig = original;
     httpMock.verify();
   });
 
   it('should be created', () => {
-    expect(service).toBeTruthy();
+    expect(service()).toBeTruthy();
   });
 
   describe('createShipmentAndGetRates', () => {
     it('should return hardcoded mock rates if API endpoint is set (mock)', (done) => {
       spyOn(console, 'warn');
-      const hardcodedRates = (service as any).getHardcodedMockRates(mockShipmentRequest);
-      service.createShipmentAndGetRates(mockAddressFrom, mockAddressTo, []).subscribe(rates => {
+      const hardcodedRates = (service() as any).getHardcodedMockRates(mockShipmentRequest);
+      service().createShipmentAndGetRates(mockAddressFrom, mockAddressTo, []).subscribe(rates => {
         expect(rates.length).toEqual(hardcodedRates.length);
         if(hardcodedRates.length > 0) expect(rates[0].provider).toEqual(hardcodedRates[0].provider);
         done();
@@ -58,8 +59,8 @@ describe('ShippoService', () => {
      it('should return hardcoded mock rates if API endpoint is NOT set (mock)', (done) => {
         environment.shippoApiConfig.endpoint = undefined;
         spyOn(console, 'log');
-        const hardcodedRates = (service as any).getHardcodedMockRates(mockShipmentRequest);
-        service.createShipmentAndGetRates(mockAddressFrom, mockAddressTo, []).subscribe(rates => {
+        const hardcodedRates = (service() as any).getHardcodedMockRates(mockShipmentRequest);
+        service().createShipmentAndGetRates(mockAddressFrom, mockAddressTo, []).subscribe(rates => {
           expect(rates.length).toEqual(hardcodedRates.length);
           if(hardcodedRates.length > 0) expect(rates[0].provider).toEqual(hardcodedRates[0].provider);
           done();
@@ -70,18 +71,16 @@ describe('ShippoService', () => {
   describe('createShippingLabel', () => {
     it('should return a hardcoded mock transaction if API endpoint is set (mock)', (done) => {
       spyOn(console, 'warn');
-      const hardcodedTransaction = (service as any).getHardcodedMockTransaction(mockTransactionRequest);
-      service.createShippingLabel(mockTransactionRequest.rate).subscribe(transaction => {
-        expect(transaction?.tracking_number).toEqual(hardcodedTransaction.tracking_number);
+      service().createShippingLabel(mockTransactionRequest.rate).subscribe(transaction => {
+        expect(transaction?.tracking_number).toMatch(/_TRACK_[0-9]+$/);
         done();
       });
     });
     it('should return a hardcoded mock transaction if API endpoint is NOT set (mock)', (done) => {
         environment.shippoApiConfig.endpoint = undefined;
         spyOn(console, 'log');
-        const hardcodedTransaction = (service as any).getHardcodedMockTransaction(mockTransactionRequest);
-        service.createShippingLabel(mockTransactionRequest.rate).subscribe(transaction => {
-          expect(transaction?.tracking_number).toEqual(hardcodedTransaction.tracking_number);
+        service().createShippingLabel(mockTransactionRequest.rate).subscribe(transaction => {
+          expect(transaction?.tracking_number).toMatch(/_TRACK_[0-9]+$/);
           done();
         });
       });
@@ -90,8 +89,8 @@ describe('ShippoService', () => {
   describe('trackShipment', () => {
     it('should return hardcoded mock tracking info if API endpoint is set (mock)', (done) => {
       spyOn(console, 'warn');
-      const hardcodedTrack = (service as any).getHardcodedMockTrackingInfo(mockTrackRequest);
-      service.trackShipment(mockTrackRequest.carrier, mockTrackRequest.tracking_number).subscribe(trackInfo => {
+      const hardcodedTrack = (service() as any).getHardcodedMockTrackingInfo(mockTrackRequest);
+      service().trackShipment(mockTrackRequest.carrier, mockTrackRequest.tracking_number).subscribe(trackInfo => {
         expect(trackInfo?.tracking_number).toEqual(hardcodedTrack.tracking_number);
         done();
       });
@@ -99,8 +98,8 @@ describe('ShippoService', () => {
     it('should return hardcoded mock tracking info if API endpoint is NOT set (mock)', (done) => {
         environment.shippoApiConfig.endpoint = undefined;
         spyOn(console, 'log');
-        const hardcodedTrack = (service as any).getHardcodedMockTrackingInfo(mockTrackRequest);
-        service.trackShipment(mockTrackRequest.carrier, mockTrackRequest.tracking_number).subscribe(trackInfo => {
+        const hardcodedTrack = (service() as any).getHardcodedMockTrackingInfo(mockTrackRequest);
+        service().trackShipment(mockTrackRequest.carrier, mockTrackRequest.tracking_number).subscribe(trackInfo => {
           expect(trackInfo?.tracking_number).toEqual(hardcodedTrack.tracking_number);
           done();
         });

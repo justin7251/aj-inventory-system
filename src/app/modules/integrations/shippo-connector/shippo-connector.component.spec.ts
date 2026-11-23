@@ -119,7 +119,7 @@ describe('ShippoConnectorComponent', () => {
       component.createLabel();
       tick();
 
-      expect(shippoService.createShippingLabel).toHaveBeenCalledWith({ rate: 'rate1', label_file_type: 'PNG' });
+      expect(shippoService.createShippingLabel).toHaveBeenCalledWith('rate1', 'PNG');
       expect(component.transactionInfo).toEqual(mockTransaction as any);
       expect(component.isLoadingLabel).toBeFalse();
     }));
@@ -158,7 +158,7 @@ describe('ShippoConnectorComponent', () => {
       component.trackPackage();
       tick();
 
-      expect(shippoService.trackShipment).toHaveBeenCalledWith({ carrier: 'usps', tracking_number: 'track123' });
+      expect(shippoService.trackShipment).toHaveBeenCalledWith('usps', 'track123');
       expect(component.trackingInfo).toEqual(mockTrackInfo as any);
       expect(component.isLoadingTracking).toBeFalse();
     }));

@@ -161,7 +161,7 @@ describe('UpsConnectorComponent', () => {
       component.trackPackage();
       tick();
 
-      expect(upsService.trackShipment).toHaveBeenCalledWith({ trackingNumber: '1ZTRACKING' });
+      expect(upsService.trackShipment).toHaveBeenCalledWith('1ZTRACKING');
       expect(component.trackingInfo).toEqual(mockTrackingApiResponse as any);
       expect(component.isLoadingTracking).toBeFalse();
     }));

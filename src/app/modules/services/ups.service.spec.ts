@@ -24,7 +24,8 @@ interface UPSTrackingRequest {
 }
 
 describe('UPSService', () => {
-  let service: UPSService;
+  const original = environment.upsApiConfig;
+  const service = () => TestBed.inject(UPSService);
   let httpMock: HttpTestingController;
 
   const mockRateRequest: UPSRateRequest = {
@@ -49,7 +50,6 @@ describe('UPSService', () => {
       imports: [HttpClientTestingModule],
       providers: [UPSService]
     });
-    service = TestBed.inject(UPSService);
     httpMock = TestBed.inject(HttpTestingController);
 
     environment.upsApiConfig = { // Ensure this is defined for tests
@@ -64,20 +64,21 @@ describe('UPSService', () => {
   });
 
   afterEach(() => {
+    environment.upsApiConfig = original;
     httpMock.verify();
   });
 
   it('should be created', () => {
-    expect(service).toBeTruthy();
+    expect(service()).toBeTruthy();
   });
 
   describe('getShippingRates', () => {
     it('should return hardcoded mock rates if API endpoint is set (mock)', (done) => {
       spyOn(console, 'warn');
-      const hardcodedRates = (service as any).getHardcodedMockRates(mockRateRequest);
-      service.getShippingRates(mockRateRequest).subscribe(rates => {
+      const hardcodedRates = (service() as any).getHardcodedMockRates(mockRateRequest);
+      service().getShippingRates(mockRateRequest).subscribe(rates => {
         expect(rates.length).toBe(hardcodedRates.length);
-        expect(console.warn).toHaveBeenCalledWith('UPSService: Actual API call for getShippingRates not implemented. Returning mock data.');
+        expect(console.warn).toHaveBeenCalledWith('UPSService: Using mock data for getShippingRates.');
         if(hardcodedRates.length > 0) expect(rates[0].service.Code).toEqual(hardcodedRates[0].service.Code);
         done();
       });
@@ -85,10 +86,10 @@ describe('UPSService', () => {
      it('should return hardcoded mock rates if API endpoint is NOT set (mock)', (done) => {
         environment.upsApiConfig.endpoint = undefined;
         spyOn(console, 'log');
-        const hardcodedRates = (service as any).getHardcodedMockRates(mockRateRequest);
-        service.getShippingRates(mockRateRequest).subscribe(rates => {
+        const hardcodedRates = (service() as any).getHardcodedMockRates(mockRateRequest);
+        service().getShippingRates(mockRateRequest).subscribe(rates => {
           expect(rates.length).toBe(hardcodedRates.length);
-          expect(console.log).toHaveBeenCalledWith('UPSService: Simulating getShippingRates (mock). Request:', mockRateRequest);
+          expect(console.log).toHaveBeenCalledWith('UPSService: Preparing getShippingRates. Request:', mockRateRequest);
           if(hardcodedRates.length > 0) expect(rates[0].service.Code).toEqual(hardcodedRates[0].service.Code);
           done();
         });
@@ -96,20 +97,19 @@ describe('UPSService', () => {
   });
 
   describe('createShippingLabel', () => {
+    beforeEach(() => { spyOn(Math, 'random').and.returnValue(0.1234567890123456); });
     it('should return a hardcoded mock label if API endpoint is set (mock)', (done) => {
       spyOn(console, 'warn');
-      const hardcodedLabel = (service as any).getHardcodedMockLabel(mockLabelRequest);
-      service.createShippingLabel(mockLabelRequest as any).subscribe(labelResponse => {
-        expect(labelResponse?.shipmentResponse.shipmentResults.trackingNumber).toEqual(hardcodedLabel.shipmentResponse.shipmentResults.trackingNumber);
+      service().createShippingLabel(mockLabelRequest as any).subscribe(labelResponse => {
+        expect(labelResponse?.shipmentResponse.shipmentResults.trackingNumber).toBe('1Z1234567890123456');
         done();
       });
     });
      it('should return a hardcoded mock label if API endpoint is NOT set (mock)', (done) => {
         environment.upsApiConfig.endpoint = undefined;
         spyOn(console, 'log');
-        const hardcodedLabel = (service as any).getHardcodedMockLabel(mockLabelRequest);
-        service.createShippingLabel(mockLabelRequest as any).subscribe(labelResponse => {
-          expect(labelResponse?.shipmentResponse.shipmentResults.trackingNumber).toEqual(hardcodedLabel.shipmentResponse.shipmentResults.trackingNumber);
+        service().createShippingLabel(mockLabelRequest as any).subscribe(labelResponse => {
+          expect(labelResponse?.shipmentResponse.shipmentResults.trackingNumber).toBe('1Z1234567890123456');
           done();
         });
       });
@@ -118,8 +118,8 @@ describe('UPSService', () => {
   describe('trackShipment', () => {
     it('should return hardcoded mock tracking info if API endpoint is set (mock)', (done) => {
       spyOn(console, 'warn');
-      const hardcodedTracking = (service as any).getHardcodedMockTrackingInfo(mockTrackingRequest.trackingNumber);
-      service.trackShipment(mockTrackingRequest.trackingNumber).subscribe(trackingResponse => {
+      const hardcodedTracking = (service() as any).getHardcodedMockTrackingInfo(mockTrackingRequest.trackingNumber);
+      service().trackShipment(mockTrackingRequest.trackingNumber).subscribe(trackingResponse => {
         expect(trackingResponse?.shipment[0].package[0].trackingNumber).toEqual(hardcodedTracking.shipment[0].package[0].trackingNumber);
         done();
       });
@@ -127,8 +127,8 @@ describe('UPSService', () => {
     it('should return hardcoded mock tracking info if API endpoint is NOT set (mock)', (done) => {
         environment.upsApiConfig.endpoint = undefined;
         spyOn(console, 'log');
-        const hardcodedTracking = (service as any).getHardcodedMockTrackingInfo(mockTrackingRequest.trackingNumber);
-        service.trackShipment(mockTrackingRequest.trackingNumber).subscribe(trackingResponse => {
+        const hardcodedTracking = (service() as any).getHardcodedMockTrackingInfo(mockTrackingRequest.trackingNumber);
+        service().trackShipment(mockTrackingRequest.trackingNumber).subscribe(trackingResponse => {
           expect(trackingResponse?.shipment[0].package[0].trackingNumber).toEqual(hardcodedTracking.shipment[0].package[0].trackingNumber);
           done();
         });

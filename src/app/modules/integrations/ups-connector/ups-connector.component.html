@@ -131,7 +131,7 @@
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
     </mat-card-actions>
     <div *ngIf="trackingInfo && trackingInfo.shipment && trackingInfo.shipment[0]?.package[0] && !isLoadingTracking" class="mt-3 results-section">
-      <ng-container *ngVar="trackingInfo.shipment[0].package[0] as pkg">
+      <ng-container *ngIf="trackingInfo.shipment[0].package[0] as pkg">
         <h4>Tracking Information for {{ pkg.trackingNumber }} (Mock):</h4>
         <p>Latest Activity: {{ getLatestActivity(pkg) }}</p>
         <p>Delivered On: {{ getDeliveryDate(pkg) }}</p>
@@ -153,6 +153,3 @@
     <p><em>Note: This UPS integration currently uses mock data and simulates API calls. Full API connectivity is pending. Address information for label creation is simplified. Remember to replace placeholder shipper numbers.</em></p>
   </div>
 </div>
-
-<!-- Helper directive for ng-container variable -->
-<ng-template ngVar let-variable="ngVar" [ngVar]="null"></ng-template>

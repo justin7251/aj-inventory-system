@@ -1,3 +1,4 @@
+import { MatDividerModule } from '@angular/material/divider';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FooterComponent } from './footer.component';
@@ -8,6 +9,7 @@ describe('FooterComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      imports: [MatDividerModule],
       declarations: [ FooterComponent ]
     })
     .compileComponents();

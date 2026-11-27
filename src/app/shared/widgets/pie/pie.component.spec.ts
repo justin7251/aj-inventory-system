@@ -1,3 +1,4 @@
+import { HighchartsChartModule } from 'highcharts-angular';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PieComponent } from './pie.component';
@@ -8,6 +9,7 @@ describe('PieComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      imports: [HighchartsChartModule],
       declarations: [ PieComponent ]
     })
     .compileComponents();

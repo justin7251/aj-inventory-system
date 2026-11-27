@@ -1,3 +1,4 @@
+import { HighchartsChartModule } from 'highcharts-angular';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AreaComponent } from './area.component';
@@ -8,6 +9,7 @@ describe('AreaComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      imports: [HighchartsChartModule],
       declarations: [ AreaComponent ]
     })
     .compileComponents();

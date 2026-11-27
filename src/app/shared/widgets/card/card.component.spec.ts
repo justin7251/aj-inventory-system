@@ -1,3 +1,5 @@
+import { MatIconModule } from '@angular/material/icon';
+import { HighchartsChartModule } from 'highcharts-angular';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { CardComponent } from './card.component';
@@ -8,6 +10,7 @@ describe('CardComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      imports: [MatIconModule, HighchartsChartModule],
       declarations: [ CardComponent ]
     })
     .compileComponents();

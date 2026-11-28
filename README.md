@@ -4,7 +4,7 @@ AJ Inventory System is an Angular and Firebase app for managing a product catalo
 
 ## Run locally
 
-Install dependencies with `npm ci` and start the development server with `npm start`. Open `http://localhost:4200` and sign in with an account for the configured Firebase project. The local app uses that project. The smoke test below uses isolated test data.
+Use Node 20.19+, 22.12+ or 24+ within the supported ranges in `package.json`. Verification used Node 24. Install dependencies with `npm ci` and start the development server with `npm start`. Open `http://localhost:4200` and sign in with an account for the configured Firebase project. The local app uses that project. The smoke test below uses isolated test data.
 
 ## Verify changes
 
@@ -19,7 +19,15 @@ Install dependencies with `npm ci` and start the development server with `npm st
 3. Mark an item as packed to deduct its quantity from stock. Stock must be available to pack an item.
 4. Record incoming stock from the Packing screen. The adjustment and receipt are saved together.
 
-Marketplace previews display sample orders. Shipping and accounting connectors are demo screens.
+### Recording eBay sales
+
+Enter the eBay order number when creating a sale. Use one order for all items in that purchase. The Sales Orders and Packing screens show the reference, and the dashboard groups these sales under eBay. The reference is fixed once saved. Leave it blank for a direct sale.
+
+The app prevents two submissions from reserving the same trimmed eBay number or SKU within one account. SKU matching is case-sensitive. For restocks, use Packing instead of creating another product. Check existing sales recorded without a reference manually before entering them again.
+
+Enter the unit selling price before the order discount. The customer total includes delivery and subtracts the discount once. Merchandise earnings subtract the discount and the saved product costs. They exclude delivery charges, postage expenses, marketplace fees and taxes. They are not a net payout.
+
+The eBay preview does not import sales or update listings. Marketplace previews display sample orders. Shipping and accounting connectors are demo screens.
 
 ## Existing Firebase data
 
@@ -27,4 +35,8 @@ The rules and queries use the `userId` field on documents in `products`, `orders
 
 Before deploying these rules to an existing Firebase project, back up the data and use an administrator-owned migration to assign verified owner UIDs to older documents that lack `userId`. Use business records to determine the owner of each document, including the product and packing records associated with an order. Preserve legacy fields such as `user_id` for historical reference. If stock is shared across accounts, define the workspace membership model before deploying these per-account rules.
 
-Deploy the application and its matching Firestore rules together after validating the data in staging.
+The new app writes reservation documents under `users/{uid}/inventoryKeys`. Deploy the matching Firestore rules before releasing the updated app. Test both together in staging. Retire older clients because they can still write without reserving keys. Check existing products for duplicate SKUs and reconcile them against pending packing rows before rollout. No products or historical orders are automatically merged.
+
+Shipping an older order without `packingItemIds` discovers its account-owned packing rows by order ID and saves their IDs. For already completed orders, verify any missing links and status against shipment records during migration. Do not replay packing to repair a link.
+
+Older sales without `unitCostAtSale` retain their recorded earnings on contact edits. For those lines, reports estimate item costs from the catalog and changing the items can capture today's cost. Backfill verified historical unit costs from source records when available.

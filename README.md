@@ -4,13 +4,19 @@ AJ Inventory System is an Angular and Firebase app for managing a product catalo
 
 ## Run locally
 
-Use Node 20.19+, 22.12+ or 24+ within the supported ranges in `package.json`. Verification used Node 24. Install dependencies with `npm ci` and start the development server with `npm start`. Open `http://localhost:4200` and sign in with an account for the configured Firebase project. The local app uses that project. The smoke test below uses isolated test data.
+Use Node 22.12 or later on the 22.x line, or Node 24 or newer. Verification used Node 24. Install dependencies with `npm ci` and start the development server with `npm start`. Open `http://localhost:4200` and sign in with an account for the configured Firebase project. The local app uses that project. The smoke test below uses isolated test data.
 
 ## Verify changes
 
 - Build for production with `npm run build -- --configuration production`.
 - Run browser unit tests with `npm test -- --watch=false --browsers=ChromeHeadless`.
 - Run `npm run test:inventory` with the Firebase CLI and Java installed. It starts local Auth and Firestore emulators and checks account isolation, order creation and editing, stock adjustments, and concurrent attempts to pack the same item.
+
+## Development dependencies
+
+Keep `package-lock.json` and `tools/karma-glob` together when installing dependencies in CI. Karma 6 and rimraf 3 expect the older glob callback API and file metadata. The local adapter provides those interfaces using glob 15. Remove the adapter and the glob 7 override once the test runner no longer needs them.
+
+The overrides for tar, css-what, uuid, glob and minimatch address advisories in the Angular 20 development tools. The patched tar package requires Node 22 or newer. After updating those tools, check `npm ls --all` and `npm audit`, then run the production build and browser tests above.
 
 ## Inventory workflow
 

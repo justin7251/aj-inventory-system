@@ -1,0 +1,9 @@
+{
+  "name": "karma-glob-compat",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.cjs",
+  "peerDependencies": {
+    "glob": "^15.0.3"
+  }
+}

@@ -1,3 +1,15 @@
-table.mat-table {
-    width:100%;
-}
+:host {display:block;min-width:0}
+.cell {display:flex;align-items:center;gap:16px;min-height:30px}
+.selection {padding:8px 16px;background:var(--blue-soft);color:var(--link)}
+.mat-column-actions {position:sticky;right:0;background:var(--surface);border-left:1px solid var(--line)}
+.mat-column-price,.mat-column-total,.mat-column-earnings,.mat-column-quantity {font-variant-numeric:tabular-nums}
+@media(max-width:767px){.mat-column-actions {position:static;border-left:none}.cell {min-height:40px}}
+
+.filters {display:flex;gap:24px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.filters button {border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:14px;font-weight:550;padding:10px 0;white-space:nowrap}
+.filters button:first-letter {text-transform:uppercase}
+.filters button[aria-pressed=true] {color:var(--link);border-color:var(--primary)}
+.filters button:hover {color:var(--link)}
+.filters button:focus-visible {outline-offset:-3px}
+.filters span {font-size:12px;margin-left:4px;background:var(--soft);border-radius:4px;padding:2px 5px}
+.filters button[aria-pressed=true] span {background:var(--blue-soft)}

@@ -1,19 +1,54 @@
-<div>
-  <input matInput (keyup)="applyFilter($event.target.value)" placeholder="Filter">
-  <table mat-table [dataSource]="dataSource" matSort class="mat-elevation-z8">
-    <ng-container [matColumnDef]="columnKey" *ngFor="let columnKey of columnKeys">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header> {{ columnHeader[columnKey] }}</th>
-      <td mat-cell *matCellDef="let element">
-        <div>{{ element[columnKey] }}</div>
-        <!-- <button mat-icon-button matTooltip="Click to Delete" class="iconbutton" (click)="delete(element.$key)" color="warn"> <mat-icon>delete</mat-icon></button> -->
-      </td>
+<div [class.comfortable]="comfortable">
+  <div class="filters" *ngIf="statuses.length" role="group" aria-label="Filter by status">
+    <button [attr.aria-pressed]="!status" (click)="applyFilter(term.value,'')">All <span>{{dataSource.data.length}}</span></button>
+    <button *ngFor="let state of statuses" [attr.aria-pressed]="state === status" (click)="applyFilter(term.value,state)">
+      {{state === 'on_hold' ? 'On hold' : state}} <span>{{counts[state] || 0}}</span>
+    </button>
+  </div>
+  <div class="toolbar">
+    <label class="search">
+      <i class="fa fa-search" aria-hidden="true"></i>
+      <input #term type="search" class="control" [placeholder]="placeholder" [attr.aria-label]="'Search '+label" (input)="applyFilter(term.value,status)">
+    </label>
+    <ng-content></ng-content>
+    <span class="muted push" aria-live="polite">{{dataSource.filteredData.length}} results</span>
+    <button *ngIf="detailColumns.length" type="button" class="action" [attr.aria-pressed]="details" (click)="details = !details">
+      {{details ? 'Fewer columns' : 'More columns'}}
+    </button>
+    <button type="button" class="action" (click)="comfortable = !comfortable" title="Switch row density" [attr.aria-pressed]="comfortable">
+      <i class="fa fa-align-justify" aria-hidden="true"></i>{{comfortable ? 'Comfortable' : 'Compact'}}
+    </button>
+  </div>
+  <div class="selection cluster" *ngIf="selected.size">
+    <strong aria-live="polite">{{selected.size}} selected</strong>
+    <button class="action" (click)="exportSelected()"><i class="fa fa-download" aria-hidden="true"></i>Export CSV</button>
+    <button class="action" (click)="selected.clear()">Clear</button>
+  </div>
+  <div class="scroll-table" tabindex="0" role="region" [attr.aria-label]="label">
+    <table mat-table matSort [dataSource]="dataSource" [attr.aria-label]="label">
+      <ng-container *ngFor="let key of columnKeys; let first = first" [matColumnDef]="key">
+        <th mat-header-cell *matHeaderCellDef>
+          <div class="cell">
+            <input *ngIf="first" type="checkbox" aria-label="Select all filtered rows" [disabled]="!dataSource.filteredData.length"
+              [checked]="allSelected" [indeterminate]="selected.size > 0 && !allSelected" (change)="toggleAll()">
+            <span *ngIf="key !== 'actions'; else actions" [mat-sort-header]="key">{{columnHeader[key]}}</span>
+            <ng-template #actions>{{columnHeader[key]}}</ng-template>
+          </div>
+        </th>
+        <td mat-cell *matCellDef="let row">
+          <div class="cell">
+            <input *ngIf="first" type="checkbox" [attr.aria-label]="'Select '+row[key]" [checked]="selected.has(row.id)" [disabled]="!row.id" (change)="toggle(row.id)">
+            <ng-container *ngIf="cells[key]; else plain"><ng-container *ngTemplateOutlet="cells[key]; context: {$implicit:row}"></ng-container></ng-container>
+            <ng-template #plain>{{row[key] ?? '—'}}</ng-template>
+          </div>
+        </td>
       </ng-container>
-
-
-      
-    
-      <tr mat-header-row *matHeaderRowDef="columnKeys"></tr>
-      <tr mat-row *matRowDef="let row; columns: columnKeys;"></tr>
-  </table>
-  <mat-paginator [pageSizeOptions]="[5, 10, 20]"></mat-paginator>
+      <tr mat-header-row *matHeaderRowDef="visibleKeys"></tr>
+      <tr mat-row *matRowDef="let row; columns:visibleKeys" [class.selected]="selected.has(row.id)"></tr>
+    </table>
+  </div>
+  <div class="empty" *ngIf="!dataSource.filteredData.length" role="status">
+    <i class="fa fa-inbox" aria-hidden="true"></i>{{dataSource.data.length ? 'No matches. Try a different search or filter.' : emptyMessage}}
+  </div>
+  <mat-paginator [pageSize]="10" [pageSizeOptions]="[10,25,50,100]" [attr.aria-label]="label+' pages'"></mat-paginator>
 </div>

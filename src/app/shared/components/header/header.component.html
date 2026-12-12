@@ -1,29 +1,32 @@
-<mat-toolbar class="app-toolbar">
-    <mat-toolbar-row>
-        <button mat-icon-button class="menu-btn" (click)="toggleSideBar()">
-            <mat-icon>menu</mat-icon>
-        </button>
-
-        <div class="header-search">
-            <mat-icon>search</mat-icon>
-            <input type="text" placeholder="Search analytics, orders, or reports...">
-        </div>
-
-        <div class="toolbar-actions">
-            <button mat-icon-button class="action-btn">
-                <mat-icon>notifications</mat-icon>
-            </button>
-            <button mat-flat-button color="primary" class="export-btn">Export Report</button>
-            <mat-menu #menu="matMenu">
-                <button mat-menu-item>
-                    <mat-icon>manage_accounts</mat-icon>
-                    Profile
-                </button>
-                <button mat-menu-item>
-                    <mat-icon>exit_to_app</mat-icon>
-                    Sign out
-                </button>
-            </mat-menu>
-        </div>
-    </mat-toolbar-row>
-</mat-toolbar>
+<header>
+  <button class="icon-btn" aria-label="Toggle navigation" aria-controls="navigation" [attr.aria-expanded]="expanded" (click)="switchingSideBar.emit()"><i class="fa fa-bars"></i></button>
+  <nav aria-label="Breadcrumb">
+    <a routerLink="/" class="root">Workspace</a>
+    <ng-container *ngIf="route.parent"><a [routerLink]="route.parent.path">{{route.parent.name}}</a></ng-container>
+    <span aria-current="page">{{route.name}}</span>
+  </nav>
+  <button class="finder push" aria-label="Search pages" aria-haspopup="dialog" (click)="openSearch()">
+    <i class="fa fa-search"></i><span>Search pages</span><kbd>Ctrl K</kbd>
+  </button>
+  <button class="icon-btn" [attr.aria-label]="appearance.dark ? 'Use light theme' : 'Use dark theme'" (click)="appearance.toggle()">
+    <i class="fa" [class.fa-moon-o]="!appearance.dark" [class.fa-sun-o]="appearance.dark"></i>
+  </button>
+  <button class="profile" [matMenuTriggerFor]="menu" aria-label="Account menu">
+    <span>{{account.charAt(0) | uppercase}}</span><i class="fa fa-angle-down"></i>
+  </button>
+  <mat-menu #menu="matMenu" xPosition="before">
+    <div class="identity"><small>Signed in as</small><br>{{account}}</div>
+    <button mat-menu-item (click)="logout.emit()"><i class="fa fa-sign-out"></i> Sign out</button>
+  </mat-menu>
+</header>
+<dialog #finder aria-labelledby="search-title" (click)="$event.target === finder && finder.close()">
+  <div class="panel-head"><h2 id="search-title">Search pages</h2>
+    <button class="icon-btn" aria-label="Close search" (click)="finder.close()"><i class="fa fa-times"></i></button>
+  </div>
+  <input #query type="search" class="control" placeholder="Type a page name" aria-label="Page name"
+    (input)="search(query.value)" (keydown.enter)="results.querySelector('a')?.click()">
+  <div #results class="results">
+    <a *ngFor="let item of matches" [routerLink]="item.path" (click)="finder.close()">{{item.name}} <i class="fa fa-angle-right"></i></a>
+    <p class="empty" *ngIf="!matches.length" role="status">No matching pages</p>
+  </div>
+</dialog>

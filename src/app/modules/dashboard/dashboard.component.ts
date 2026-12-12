@@ -1,70 +1,35 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import {
-  DashboardService,
-  OrderSummaryData,
-  HighchartsChartOptionsData,
-  SalesByProductData
-} from '../dashboard.service';
-import { Observable } from 'rxjs';
-import * as Highcharts from 'highcharts';
+import { Component, inject } from '@angular/core';
+import { DashboardService } from '../dashboard.service';
+import { map } from 'rxjs';
 
 @Component({
-  selector: 'app-dashboard',
-  standalone: false,
-  templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.scss']
+  selector: 'app-dashboard', standalone: false,
+  templateUrl: './dashboard.component.html', styleUrls: ['./dashboard.component.scss']
 })
-export class DashboardComponent implements OnInit, OnDestroy {
+export class DashboardComponent {
+  private readonly dashboard = inject(DashboardService);
+  readonly summary$ = this.dashboard.getOrderSummaryData();
+  readonly sales$ = this.dashboard.getMonthlySalesAndOrdersData();
+  readonly costs$ = this.dashboard.getMonthlyCogsAndRevenue();
+  readonly recent$ = this.dashboard.getRecentOrders();
+  readonly channels$ = this.dashboard.getChannelBreakdownData().pipe(map(result => ({
+    ...result, revenue: result.items.reduce((total, item) => total + item.revenue, 0)
+  })));
+  products$ = this.dashboard.getSalesByProductData();
+  showCosts = false;
+  rangeError = '';
 
-  // ── Period toggle ──────────────────────────────────────
-  activePeriod: string = '30d';
-
-  setPeriod(period: string): void {
-    this.activePeriod = period;
-    // TODO: pass period into your service calls to re-fetch filtered data
+  filterProducts(start: string, end: string) {
+    if (!start || !end || start > end) {
+      this.rangeError = 'Choose a start and end date in chronological order.';
+      return;
+    }
+    this.rangeError = '';
+    this.products$ = this.dashboard.getSalesByProductData(new Date(start + 'T00:00:00'), new Date(end + 'T00:00:00'));
   }
 
-  // ── Observables ────────────────────────────────────────
-  orderSummaryData$!:             Observable<OrderSummaryData>;
-  monthlySalesChartOptions$!:     Observable<HighchartsChartOptionsData>;
-  salesByProductData$!:           Observable<SalesByProductData>;
-  monthlyCogsRevenueChartOptions$!: Observable<HighchartsChartOptionsData>;
-  channelBreakdownData$!:         Observable<any>;   // ← was missing
-  recentOrders$!:                 Observable<any>;   // ← was missing
-
-  salesByProductStartDate: string = '';
-  salesByProductEndDate:   string = '';
-
-  constructor(private dashboardService: DashboardService) {}
-
-  ngOnInit(): void {
-    Highcharts.setOptions({ accessibility: { enabled: false } });
-
-    this.orderSummaryData$             = this.dashboardService.getOrderSummaryData();
-    this.monthlySalesChartOptions$     = this.dashboardService.getMonthlySalesAndOrdersData();
-    this.monthlyCogsRevenueChartOptions$ = this.dashboardService.getMonthlyCogsAndRevenue();
-
-    // Hook these up once your service has the methods.
-    // For now, emit empty loading states so the template doesn't crash.
-    this.channelBreakdownData$ = this.dashboardService.getChannelBreakdownData
-      ? this.dashboardService.getChannelBreakdownData()
-      : new Observable(obs => obs.next({ isLoading: false, items: [], growth: '—', totalOrders: 0, churn: '—' }));
-
-    this.recentOrders$ = this.dashboardService.getRecentOrders
-      ? this.dashboardService.getRecentOrders()
-      : new Observable(obs => obs.next({ isLoading: false, data: [] }));
-
-    this.loadSalesByProductData();
+  resetProducts() {
+    this.rangeError = '';
+    this.products$ = this.dashboard.getSalesByProductData();
   }
-
-  loadSalesByProductData(): void {
-    const startDate = this.salesByProductStartDate
-      ? new Date(this.salesByProductStartDate) : undefined;
-    const endDate = this.salesByProductEndDate
-      ? new Date(this.salesByProductEndDate) : undefined;
-
-    this.salesByProductData$ = this.dashboardService.getSalesByProductData(startDate, endDate);
-  }
-
-  ngOnDestroy(): void {}
 }

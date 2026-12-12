@@ -14,6 +14,8 @@ import { BarcodeScannerComponent } from '../../shared/components/barcode-scanner
 export class ItemsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   barcodeFilter = '';
+  rows: (Product & {status: string})[] = [];
+  loading = true;
   loadError = false;
   tableData: Product[] = [];
   filteredTableData: Product[] = [];
@@ -23,9 +25,10 @@ export class ItemsComponent implements OnInit {
     this.productService.getAllProducts().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: products => {
         this.tableData = products.filter(product => !product.deleted);
+        this.loading = false;
         this.filterProductsByBarcode(this.barcodeFilter);
       },
-      error: () => this.loadError = true,
+      error: () => { this.loading = false; this.loadError = true; },
     });
   }
 
@@ -43,11 +46,10 @@ export class ItemsComponent implements OnInit {
 
   filterProductsByBarcode(barcode: string): void {
     this.barcodeFilter = barcode;
-    if (!barcode) {
-      this.filteredTableData = [...this.tableData];
-      return;
-    }
-    this.filteredTableData = this.tableData.filter(product => product.barcode === barcode);
+    this.filteredTableData = this.tableData.filter(product => !barcode || product.barcode === barcode);
+    this.rows = this.filteredTableData.map(product => ({
+      ...product, status: product.quantity <= 0 ? 'Out of stock' : product.quantity <= 10 ? 'Low stock' : 'In stock'
+    }));
   }
   
   clearFilter(): void {
@@ -63,9 +65,10 @@ export class ItemsComponent implements OnInit {
   }
 
   columnHeader = {
-    'product_no': 'Product ID',
-    'product_name': 'Product Name',
-    'quantity': 'Quantity',
+    'product_no': 'SKU',
+    'product_name': 'Product',
+    'quantity': 'On hand',
+    'status': 'Stock status',
     'color': 'Color',
     'price': 'Price',
     'barcode': 'Barcode'

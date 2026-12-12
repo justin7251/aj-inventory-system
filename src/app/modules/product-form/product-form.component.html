@@ -1,82 +1,32 @@
-<section class="product-shell">
- <header class="title-group container">
-   <div>
-    <p class="crumb">HOME  >  INVENTORY  >  ADD ITEM</p>
-    <h1 class="mat-h1">Add Inventory</h1>
-   </div>
-   <button type="button" mat-flat-button color="primary" (click)="openBarcodeScanner()">Scan Barcode</button>
- </header>
-
-<div class="inner-wrapper">
-  <form [formGroup]="productForm" (ngSubmit)="addProduct()" #resetProductForm="ngForm" novalidate>
-    <mat-card class="container form-card">
-    <div class="controlers-wrapper example-container">
-      <!-- Product Number -->
-      <mat-form-field class="example-full-width">
-        <input matInput placeholder="Product Number" formControlName="product_no">
-        <mat-error *ngIf="handleError('product_no', 'required')">
-          You must provide a<strong>Product Number</strong>
-        </mat-error>
-      </mat-form-field>
-
-      <!-- Product name -->
-      <mat-form-field class="example-full-width">
-        <input matInput placeholder="Product name" formControlName="product_name">
-        <mat-error *ngIf="handleError('product_name', 'required')">
-          You must provide a<strong>Product name</strong>
-        </mat-error>
-      </mat-form-field>
-
-      <!-- Color -->
-      <mat-form-field class="example-full-width">
-        <input matInput placeholder="Colour" formControlName="color">
-        <mat-error *ngIf="handleError('color', 'required')">
-        You must provide a <strong>Colour</strong>
-        </mat-error>
-      </mat-form-field>
-
-      <!-- Quantity -->
-      <mat-form-field class="example-full-width">
-        <input matInput placeholder="Quantity" formControlName="quantity">
-        <mat-error *ngIf="handleError('quantity', 'required')">
-        You must provide an <strong>Quantity</strong>
-        </mat-error>
-      </mat-form-field>
-
-
-      <!-- Price -->
-      <mat-form-field class="example-full-width">
-        <input matInput placeholder="Sale Price" formControlName="price">
-        <mat-error *ngIf="handleError('price', 'required')">
-        You must provide an <strong>Sale Price</strong>
-        </mat-error>
-      </mat-form-field>
-
-      <!-- Cost Price -->
-      <mat-form-field class="example-full-width">
-        <input matInput type="number" placeholder="Cost Price" formControlName="costPrice">
-        <mat-error *ngIf="handleError('costPrice', 'required')">
-        You must provide a <strong>Cost Price</strong>
-        </mat-error>
-      </mat-form-field>
-
-      <!-- Barcode -->
-      <mat-form-field class="example-full-width">
-        <input matInput placeholder="Barcode" formControlName="barcode">
-      </mat-form-field>
-      <div class="form-group">
-        <label class="error">{{ errorMessage}}</label>
-        <label class="success">{{successMessage}}</label>
+<section class="page form-page">
+  <header class="page-head"><h1>Add product</h1>
+    <button type="button" class="action" (click)="openBarcodeScanner()"><i class="fa fa-barcode" aria-hidden="true"></i>Scan barcode</button>
+  </header>
+  <form [formGroup]="productForm" (ngSubmit)="addProduct()" novalidate>
+    <section class="form-panel">
+      <h2>Product details</h2>
+      <div class="field-grid">
+        <mat-form-field appearance="outline"><mat-label>Product SKU</mat-label><input matInput formControlName="product_no">
+          <mat-hint>Unique and case-sensitive</mat-hint><mat-error>Enter a unique SKU.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Product name</mat-label><input matInput formControlName="product_name"><mat-error>Enter a product name.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Colour</mat-label><input matInput formControlName="color"><mat-error>Enter a colour.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Barcode (optional)</mat-label><input matInput formControlName="barcode"></mat-form-field>
       </div>
-      <!-- Submit & Reset -->
-      <div class="full-wrapper button-wrapper">
-        <div class="button-wrapper">
-          <button mat-flat-button type="submit" color="primary" [disabled]="saving">Save product</button>
-          <!-- <button mat-flat-button color="war" (click)="resetForm()">Clear</button> -->
-        </div>
+    </section>
+    <section class="form-panel">
+      <h2>Stock and pricing</h2>
+      <div class="field-grid">
+        <mat-form-field appearance="outline"><mat-label>Starting quantity</mat-label><input matInput type="number" min="0" step="1" formControlName="quantity"><mat-error>Enter a whole quantity of 0 or more.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Unit cost</mat-label><input matInput type="number" min="0" step="0.01" formControlName="costPrice"><mat-error>Enter a cost of 0 or more.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Sale price</mat-label><input matInput type="number" min="0" step="0.01" formControlName="price"><mat-error>Enter a price of 0 or more.</mat-error></mat-form-field>
       </div>
+    </section>
+    <p *ngIf="errorMessage" class="error" role="alert">{{errorMessage}}</p>
+    <p *ngIf="successMessage" class="success" role="status">{{successMessage}} <a routerLink="/items">View inventory</a></p>
+    <div class="form-actions">
+      <a class="action" routerLink="/items">Cancel</a>
+      <button mat-flat-button type="submit" [disabled]="saving">{{saving ? 'Saving…' : 'Save product'}}</button>
     </div>
-    </mat-card>
   </form>
-</div>
 </section>

@@ -1,72 +1,37 @@
-import { Component, OnInit, Input } from '@angular/core'; // Added Input
+import { Component, Input } from '@angular/core';
 import * as Highcharts from 'highcharts';
-import HC_exporting from 'highcharts/modules/exporting';
+import exporting from 'highcharts/modules/exporting';
+
+exporting(Highcharts);
 
 @Component({
-  selector: 'app-widget-area',
-  standalone: false,
-  templateUrl: './area.component.html',
-  styleUrls: ['./area.component.scss']
+  selector:'app-widget-area',standalone:false,
+  templateUrl:'./area.component.html',styleUrls:['./area.component.scss']
 })
-export class AreaComponent implements OnInit {
-
-  @Input() chartOptions: Highcharts.Options = {}; // Added Input and type
-  Highcharts = Highcharts;
-
-
-	constructor() { }
-
-	ngOnInit() {
-    // Default options if none are provided
-    const defaultOptions: Highcharts.Options = {
-		    chart: {
-		        type: 'line'
-		    },
-		    title: {
-		        text: 'Monthly Average Temperature'
-		    },
-		    subtitle: {
-		        text: 'Source: WorldClimate.com'
-		    },
-		    xAxis: {
-		        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-		    },
-		    yAxis: {
-		        title: {
-		            text: 'Temperature (°C)'
-		        }
-		    },
-		    plotOptions: {
-		        line: {
-		            dataLabels: {
-		                enabled: true
-		            },
-		            enableMouseTracking: false
-		        }
-		    },
-		    series: [{
-		        name: 'Tokyo',
-		        type: 'line', // Added type to series
-		        data: [7.0, 6.9, 9.5, 14.5, 18.4, 21.5, 25.2, 26.5, 23.3, 18.3, 13.9, 9.6]
-		    }, {
-		        name: 'London',
-		        type: 'line', // Added type to series
-		        data: [3.9, 4.2, 5.7, 8.5, 11.9, 15.2, 17.0, 16.6, 14.2, 10.3, 6.6, 4.8]
-		    }]
-		};
-
-    this.chartOptions = {
-      ...defaultOptions,
-      ...this.chartOptions // User-provided options will override defaults
+export class AreaComponent {
+  readonly Highcharts = Highcharts;
+  options: Highcharts.Options = {};
+  @Input() set chartOptions(value: Highcharts.Options) {
+    if (!value) return;
+    const axes = <T extends Highcharts.AxisOptions>(axis: T | T[]): T[] =>
+      (Array.isArray(axis) ? axis : [axis || {} as T]).map(item => Highcharts.merge(item, {
+        title:{text:null},labels:{style:{color:'var(--muted)',fontSize:'12px'}},
+        lineColor:'var(--line)',tickColor:'var(--line)',gridLineColor:'var(--line)'
+      }));
+    this.options = {
+      ...value,
+      chart:{...value.chart,backgroundColor:'transparent',height:248,animation:false,style:{fontFamily:'inherit'}},
+      title:{text:null}, credits:{enabled:false}, accessibility:{enabled:false},
+      colors:['#635bff','#0d9488'],xAxis:axes(value.xAxis),yAxis:axes(value.yAxis),
+      legend:{align:'left', margin:8,itemStyle:{color:'var(--muted)',fontWeight:'500'},itemHoverStyle:{color:'var(--text)'}},
+      plotOptions:{series:{animation:false,lineWidth:2,marker:{enabled:false}},area:{fillOpacity:.06}},
+      tooltip:{...value.tooltip,backgroundColor:'var(--surface)',borderColor:'var(--line)',style:{color:'var(--text)'}},
+      exporting:{...value.exporting,buttons:{contextButton:{theme:{fill:'transparent'},symbolStroke:'var(--muted)'}}}
     };
+  }
 
-		HC_exporting(Highcharts);
-
-		setTimeout(() => {
-	      window.dispatchEvent(
-	        new Event('resize')
-	      );
-	    }, 300);
-	}
-
+  get categories() {
+    const axis = Array.isArray(this.options.xAxis) ? this.options.xAxis[0] : this.options.xAxis;
+    return axis?.categories || [];
+  }
 }

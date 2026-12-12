@@ -1,1 +1,10 @@
-<highcharts-chart class="chart-host" [Highcharts]="Highcharts" [options]="chartOptions"></highcharts-chart>
+<highcharts-chart *ngIf="options.series" class="chart-host" [Highcharts]="Highcharts" [options]="options" [oneToOne]="true"></highcharts-chart>
+<details *ngIf="categories.length">
+  <summary>View chart data</summary>
+  <div class="scroll-table"><table class="data-table">
+    <thead><tr><th>Period</th><th *ngFor="let series of options.series">{{series.name}}</th></tr></thead>
+    <tbody><tr *ngFor="let category of categories; let i=index"><td>{{category}}</td>
+      <td *ngFor="let series of options.series">{{$any(series).data[i] | number:'1.0-2'}}</td>
+    </tr></tbody>
+  </table></div>
+</details>

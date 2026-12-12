@@ -1,13 +1,13 @@
 <div class="connector-container">
-  <h2>Xero Integration</h2>
+  <header class="page-head"><h1>Xero Integration</h1><span class="status info">Demo</span></header>
 
   <div class="sync-section">
-    <button (click)="syncDataToXero()" [disabled]="isLoading" mat-raised-button color="primary" class="mr-2">
-      <mat-icon>sync</mat-icon>
+    <button (click)="syncDataToXero()" [disabled]="isLoading" mat-flat-button color="primary" class="mr-2">
+
       {{ isLoading ? 'Syncing Data...' : 'Sync Data to Xero' }}
     </button>
-    <button (click)="fetchInvoicesFromXero()" [disabled]="isLoading" mat-raised-button>
-      <mat-icon>cloud_download</mat-icon>
+    <button (click)="fetchInvoicesFromXero()" [disabled]="isLoading" mat-stroked-button>
+
       {{ isLoading ? 'Fetching Invoices...' : 'Fetch Invoices from Xero' }}
     </button>
   </div>
@@ -18,14 +18,14 @@
     <p>Last sync/fetch attempt: {{ lastSyncTime | date:'medium' }}</p>
   </div>
 
-  <div *ngIf="successMessages.length > 0 && !isLoading" class="success-messages">
+  <div *ngIf="successMessages.length > 0 && !isLoading" role="status" class="success-messages">
     <h4>Sync/Fetch Report:</h4>
     <ul>
       <li *ngFor="let msg of successMessages">{{ msg }}</li>
     </ul>
   </div>
 
-  <div *ngIf="errorMessages.length > 0 && !isLoading" class="error-messages">
+  <div *ngIf="errorMessages.length > 0 && !isLoading" role="alert" class="error-messages">
     <h4>Errors:</h4>
     <ul>
       <li *ngFor="let msg of errorMessages">{{ msg }}</li>

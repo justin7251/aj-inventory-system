@@ -1,13 +1,11 @@
 <h2 mat-dialog-title>Order items</h2>
 <mat-dialog-content>
-  <p *ngIf="!items?.length">This order has no line items.</p>
-  <ul *ngIf="items?.length">
-    <li *ngFor="let item of items">
-      {{ item.product_name || item.product_no }} ({{ item.product_no }})
-      &middot; {{ item.quantity }} &times; {{ item.item_cost | number:"1.2-2" }}
-    </li>
-  </ul>
+  <div class="scroll-table" tabindex="0" role="region" aria-label="Order line items" *ngIf="items?.length; else empty">
+    <table class="data-table">
+      <thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Unit price</th></tr></thead>
+      <tbody><tr *ngFor="let item of items"><td>{{item.product_name || item.product_no}}</td><td>{{item.product_no}}</td><td>{{item.quantity}}</td><td>{{item.item_cost | currency}}</td></tr></tbody>
+    </table>
+  </div>
+  <ng-template #empty>This order has no line items.</ng-template>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close>Close</button>
-</mat-dialog-actions>
+<mat-dialog-actions align="end"><button mat-button mat-dialog-close>Close</button></mat-dialog-actions>

@@ -1,12 +1,17 @@
-<div class="app-frame">
-    <aside class="left-sidebar" *ngIf="sideBarOpen">
-        <app-sidebar></app-sidebar>
-    </aside>
-
-    <section class="workspace">
-        <app-header (switchingSideBar)="sideBarToggler()"></app-header>
-        <main class="content-shell">
-            <router-outlet></router-outlet>
-        </main>
-    </section>
+<a class="skip" href="#content" (click)="$event.preventDefault(); main.focus()">Skip to content</a>
+<div class="app-frame" [class.rail]="collapsed">
+  <aside *ngIf="!mobile" id="navigation">
+    <app-sidebar [collapsed]="collapsed" [route]="route" (toggle)="sideBarToggler()"></app-sidebar>
+  </aside>
+  <dialog #drawer aria-label="Navigation" (click)="$event.target === drawer && drawer.close()">
+    <app-sidebar *ngIf="mobile" id="navigation" [mobile]="true" [route]="route" (toggle)="drawer.close()" (navigate)="drawer.close()"></app-sidebar>
+  </dialog>
+  <section class="workspace">
+    <app-header [route]="route" [expanded]="mobile ? drawer.open : !collapsed" [account]="(user$ | async)?.email || 'Account'"
+      (switchingSideBar)="sideBarToggler()" (logout)="signOut()"></app-header>
+    <main id="content" #main tabindex="-1">
+      <p *ngIf="error" role="alert" class="error">{{ error }}</p>
+      <router-outlet></router-outlet>
+    </main>
+  </section>
 </div>

@@ -13,9 +13,9 @@ import { Component } from '@angular/core';
 })
 export class IntegrationsLandingComponent {
   integrations = [
-    { name: 'Amazon Marketplace', path: './amazon', description: 'Sync orders, products, and inventory with Amazon.', icon: 'shopping_cart' },
-    { name: 'eBay Marketplace', path: './ebay', description: 'Sync orders, products, and inventory with eBay.', icon: 'storefront' },
-    { name: 'Shopify Store', path: './shopify', description: 'Synchronize orders from your Shopify store.', icon: 'store' },
+    { name: 'Amazon Marketplace', path: './amazon', description: 'Preview sample orders from Amazon.', icon: 'shopping_cart' },
+    { name: 'eBay Marketplace', path: './ebay', description: 'Preview sample orders from eBay.', icon: 'storefront' },
+    { name: 'Shopify Store', path: './shopify', description: 'Preview sample orders from your Shopify store.', icon: 'store' },
     { name: 'QuickBooks Accounting', path: './quickbooks', description: 'Sync invoices, payments, and customers with QuickBooks.', icon: 'assessment' },
     { name: 'Xero Accounting', path: './xero', description: 'Sync invoices, payments, and contacts with Xero.', icon: 'account_balance_wallet' },
     { name: 'FedEx Shipping', path: './fedex', description: 'Get rates, create labels, and track FedEx shipments.', icon: 'local_shipping' },

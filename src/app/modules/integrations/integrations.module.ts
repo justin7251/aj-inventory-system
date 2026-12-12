@@ -1,8 +1,9 @@
+import { MatRadioModule } from '@angular/material/radio';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { HttpClientModule } from '@angular/common/http';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatSelectModule } from '@angular/material/select';
 
 import { SharedModule } from '../../shared/shared.module';
@@ -46,6 +47,8 @@ const routes: Routes = [
     RouterModule.forChild(routes),
     HttpClientModule, // For services that use HttpClient
     ReactiveFormsModule,
+    MatRadioModule,
+    FormsModule,
     MatSelectModule,
     SharedModule      // For Material components and other shared UI elements
   ],

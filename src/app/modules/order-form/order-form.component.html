@@ -1,43 +1,51 @@
-<div class="record_form container">
-  <h3 id="record_form_title">{{ isEditMode ? "Edit order" : "Create order" }}</h3>
-  <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-  <p *ngIf="loading" role="status">Loading order...</p>
+<section class="page form-page">
+  <header class="page-head"><h1>{{isEditMode ? "Edit order" : "New order"}}</h1>
+    <a class="action" routerLink="/order">Cancel</a>
+  </header>
+  <p *ngIf="errorMessage" class="error" role="alert">{{errorMessage}}</p>
+  <p *ngIf="loading" role="status">Loading order…</p>
   <form *ngIf="!loading" [formGroup]="orderForm" (ngSubmit)="onSubmit()">
-    <div class="example-container">
-      <mat-form-field *ngIf="!isEditMode || orderForm.controls.ebayOrderNumber.value">
-        <mat-label>eBay order number (optional)</mat-label>
-        <input matInput formControlName="ebayOrderNumber" [readonly]="isEditMode" maxlength="100">
-      </mat-form-field>
-      <mat-form-field><mat-label>Customer name</mat-label><input matInput formControlName="customer_name"></mat-form-field>
-      <mat-form-field><mat-label>Telephone</mat-label><input matInput type="tel" formControlName="telephone"></mat-form-field>
-      <mat-form-field><mat-label>Delivery address</mat-label><input matInput formControlName="delivery_address"></mat-form-field>
-    </div>
-    <div formArrayName="items">
-      <div *ngFor="let item of itemForms.controls; let i = index" [formGroupName]="i" class="form-inline">
-        <mat-form-field>
-          <mat-label>Product</mat-label>
-          <mat-select formControlName="product_no" (selectionChange)="selectProduct(i, $event.value)">
-            <mat-option *ngFor="let product of availableProducts" [value]="product.product_no">
-              {{ product.product_name }} ({{ product.product_no }})
-            </mat-option>
-          </mat-select>
+    <section class="form-panel">
+      <h2>Customer and delivery</h2>
+      <div class="field-grid">
+        <mat-form-field appearance="outline"><mat-label>Customer name</mat-label><input matInput formControlName="customer_name" autocomplete="name"><mat-error>Enter a customer name.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Telephone</mat-label><input matInput type="tel" autocomplete="tel" formControlName="telephone"><mat-error>Enter a telephone number.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" *ngIf="!isEditMode || orderForm.controls.ebayOrderNumber.value">
+          <mat-label>eBay order number (optional)</mat-label>
+          <input matInput formControlName="ebayOrderNumber" [readonly]="isEditMode" maxlength="100">
+          <mat-hint>{{isEditMode ? 'Fixed after creation' : 'Leave blank for direct sales'}}</mat-hint>
         </mat-form-field>
-        <mat-form-field><mat-label>Quantity</mat-label><input matInput type="number" min="1" step="1" formControlName="quantity"></mat-form-field>
-        <mat-form-field><mat-label>Unit price</mat-label><input matInput type="number" min="0" step="0.01" formControlName="item_cost"></mat-form-field>
-        <button type="button" mat-button (click)="deleteItem(i)">Remove item</button>
       </div>
-      <button type="button" mat-stroked-button (click)="addItem()">Add item</button>
-    </div>
-    <div class="example-container">
-      <mat-form-field><mat-label>Payment type</mat-label><input matInput formControlName="payment_type"></mat-form-field>
-      <mat-form-field><mat-label>Delivery cost</mat-label><input matInput type="number" min="0" step="0.01" formControlName="delivery_cost"></mat-form-field>
-      <mat-form-field><mat-label>Discount</mat-label><input matInput type="number" min="0" step="0.01" formControlName="discount"></mat-form-field>
-      <mat-form-field><mat-label>Total</mat-label><input matInput [value]="total | number:'1.2-2'" readonly></mat-form-field>
-    </div>
-    <p *ngIf="total < 0" role="alert">Discount cannot exceed the order total.</p>
-    <div class="btn_wrapper">
-      <button type="submit" mat-flat-button color="primary" [disabled]="saving || orderForm.invalid || total < 0">Save order</button>
-      <a mat-button routerLink="/order">Cancel</a>
+      <mat-form-field appearance="outline" class="address"><mat-label>Delivery address</mat-label><input matInput formControlName="delivery_address" autocomplete="street-address"></mat-form-field>
+    </section>
+    <section formArrayName="items" class="form-panel">
+      <h2>Order items</h2>
+      <div *ngFor="let item of itemForms.controls;let i=index" [formGroupName]="i" class="line">
+        <mat-form-field appearance="outline"><mat-label>Product</mat-label>
+          <mat-select formControlName="product_no" (selectionChange)="selectProduct(i,$event.value)">
+            <mat-option *ngFor="let p of availableProducts" [value]="p.product_no">{{p.product_name}} · {{p.product_no}}</mat-option>
+          </mat-select><mat-error>Select a product.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Quantity</mat-label><input matInput type="number" min="1" step="1" formControlName="quantity"><mat-error>Enter 1 or more.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Unit price</mat-label><input matInput type="number" min="0" step="0.01" formControlName="item_cost"><mat-error>Enter 0 or more.</mat-error></mat-form-field>
+        <span>{{item.controls.item_cost.value * item.controls.quantity.value | currency}}</span>
+        <button class="icon-btn" type="button" [attr.aria-label]="'Remove item '+(i+1)" (click)="deleteItem(i)"><i class="fa fa-trash-o"></i></button>
+      </div>
+      <button type="button" class="action" (click)="addItem()">+ Add item</button>
+      <small *ngIf="!itemForms.length"> Add at least one product to save.</small>
+    </section>
+    <section class="form-panel">
+      <h2>Payment</h2>
+      <div class="field-grid">
+        <mat-form-field appearance="outline"><mat-label>Payment type</mat-label><input matInput formControlName="payment_type"><mat-error>Enter a payment type.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Delivery cost</mat-label><input matInput type="number" min="0" step="0.01" formControlName="delivery_cost"><mat-error>Enter 0 or more.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Discount</mat-label><input matInput type="number" min="0" step="0.01" formControlName="discount"><mat-error>Enter 0 or more.</mat-error></mat-form-field>
+      </div>
+      <p class="error" *ngIf="total < 0" role="alert">Discount cannot exceed the order total.</p>
+    </section>
+    <div class="form-actions">
+      <strong aria-live="polite">Order total &nbsp; {{total | currency}}</strong>
+      <button type="submit" mat-flat-button [disabled]="saving || orderForm.invalid || total < 0">{{saving ? 'Saving…' : 'Save order'}}</button>
     </div>
   </form>
-</div>
+</section>

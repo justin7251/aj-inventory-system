@@ -1,102 +1,29 @@
-<section class="sales-shell">
+<section class="page">
   <header class="page-head">
-    <div>
-      <p class="crumb">HOME  >  SALES ORDERS</p>
-      <h1>Sales Orders</h1>
-    </div>
-    <button mat-flat-button color="primary" routerLink="/order_form">Create New Order</button>
+    <div><h1>Sales orders</h1><p *ngIf="!loading">{{rows.length | number}} orders &middot; {{pendingCount}} awaiting packing</p></div>
+    <a class="action primary" routerLink="/order_form"><i class="fa fa-plus" aria-hidden="true"></i>New order</a>
   </header>
-
-  <div class="metric-grid" *ngIf="OrderData.length > 0">
-    <mat-card class="metric-card">
-      <p>Pending</p>
-      <h3>{{ pendingCount }}</h3>
-    </mat-card>
-    <mat-card class="metric-card">
-      <p>Processing</p>
-      <h3>{{ processingCount }}</h3>
-    </mat-card>
-    <mat-card class="metric-card">
-      <p>Shipped</p>
-      <h3>{{ shippedCount }}</h3>
-    </mat-card>
-    <mat-card class="metric-card">
-      <p>Delivered</p>
-      <h3>{{ deliveredCount }}</h3>
-    </mat-card>
-  </div>
-
-  <mat-card class="table-shell">
-    <p *ngIf="OrderData.length <= 0" class="no-data">No orders yet.</p>
-
-    <div *ngIf="OrderData.length > 0">
-      <table mat-table [dataSource]="dataSource" id="table">
-        <ng-container matColumnDef="customer_name">
-          <th mat-header-cell *matHeaderCellDef>Customer</th>
-          <td mat-cell *matCellDef="let element">{{element.customer_name}}<div *ngIf="element.ebayOrderNumber">eBay {{element.ebayOrderNumber}}</div></td>
-        </ng-container>
-
-        <ng-container matColumnDef="created_date">
-          <th mat-header-cell *matHeaderCellDef>Date</th>
-          <td mat-cell *matCellDef="let element">
-            {{ element.created_date?.toDate ? (element.created_date.toDate() | date:'mediumDate') : (element.created_date | date:'mediumDate') }}
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="telephone">
-          <th mat-header-cell *matHeaderCellDef>Phone</th>
-          <td mat-cell *matCellDef="let element">{{element.telephone}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="delivery_address">
-          <th mat-header-cell *matHeaderCellDef>Address</th>
-          <td mat-cell *matCellDef="let element">{{element.delivery_address}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="payment_type">
-          <th mat-header-cell *matHeaderCellDef>Payment</th>
-          <td mat-cell *matCellDef="let element">{{element.payment_type}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="delivery_cost">
-          <th mat-header-cell *matHeaderCellDef>Delivery</th>
-          <td mat-cell *matCellDef="let element">{{element.delivery_cost | currency}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="discount">
-          <th mat-header-cell *matHeaderCellDef>Discount</th>
-          <td mat-cell *matCellDef="let element">{{element.discount | currency}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="total_cost">
-          <th mat-header-cell *matHeaderCellDef>Total</th>
-          <td mat-cell *matCellDef="let element">{{element.total_cost | currency}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="totalEarnings">
-          <th mat-header-cell *matHeaderCellDef>Total Earnings</th>
-          <td mat-cell *matCellDef="let element">{{element.totalEarnings | currency}}</td>
-        </ng-container>
-
-        <ng-container matColumnDef="items">
-          <th mat-header-cell *matHeaderCellDef>Items</th>
-          <td mat-cell *matCellDef="let element">
-            <button mat-stroked-button color="primary" (click)="openDialog(element.items)">View</button>
-          </td>
-        </ng-container>
-
-        <ng-container matColumnDef="action">
-          <th mat-header-cell *matHeaderCellDef>Actions</th>
-          <td mat-cell *matCellDef="let element; let i = index;">
-            <button mat-flat-button color="primary" [routerLink]="['/order_edit', element.id]" [disabled]="!element?.id">Edit</button>
-          </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-      </table>
-
-      <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+  <p *ngIf="error" class="error" role="alert">{{error}}</p>
+  <div *ngIf="loading" class="panel empty" role="status">Loading orders…</div>
+  <ng-container *ngIf="!loading">
+    <div class="listing" *ngIf="!error || rows.length">
+      <app-widget-table #table label="Sales orders" [tableData]="rows" [columnHeader]="columns" [statuses]="statuses"
+        [detailColumns]="['reference','delivery','discount','telephone','address']"
+        placeholder="Search order, customer or SKU" emptyMessage="No orders yet. Create an order to get started."
+        [cells]="{customer:buyer,date:date,status:badge,total:total,earnings:earnings,delivery:delivery,discount:discount,actions:actions}">
+      </app-widget-table>
+      <ng-template #buyer let-row><div><strong>{{row.customer}}</strong><small *ngIf="!table.details">{{row.order.ebayOrderNumber ? 'eBay ' : ''}}{{row.reference}}</small></div></ng-template>
     </div>
-  </mat-card>
+  </ng-container>
+  <ng-template #date let-row>{{(row.date | date:'mediumDate') || '—'}}</ng-template>
+  <ng-template #badge let-row><span class="status" [attr.data-state]="row.status">{{row.status}}</span></ng-template>
+  <ng-template #total let-row><strong>{{row.total | currency}}</strong></ng-template>
+  <ng-template #earnings let-row>{{row.earnings | currency}}</ng-template>
+  <ng-template #delivery let-row>{{row.delivery | currency}}</ng-template>
+  <ng-template #discount let-row>{{row.discount | currency}}</ng-template>
+  <ng-template #actions let-row>
+    <button class="link-btn" (click)="openDialog(row.order.items)" [attr.aria-label]="'View items for '+row.reference">Items</button>
+    <a *ngIf="row.id" [routerLink]="['/order_edit',row.id]" [attr.aria-label]="'Edit '+row.reference">Edit</a>
+    <button *ngIf="row.status==='Pending'" class="icon-btn remove" (click)="deleteOrder(row.order)" [attr.aria-label]="'Delete '+row.reference"><i class="fa fa-trash-o"></i></button>
+  </ng-template>
 </section>

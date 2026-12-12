@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 
 import { ShippoConnectorComponent } from './shippo-connector.component';
@@ -38,7 +38,7 @@ describe('ShippoConnectorComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ShippoConnectorComponent],
       imports: [
-        ReactiveFormsModule,
+        ReactiveFormsModule, FormsModule,
         NoopAnimationsModule,
         MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
         MatButtonModule, MatProgressBarModule, MatIconModule, MatListModule, MatRadioModule

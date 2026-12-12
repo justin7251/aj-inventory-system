@@ -1,7 +1,7 @@
 <div class="connector-container">
-  <h2>Amazon Order Preview</h2>
+  <header class="page-head"><h1>Amazon Order Preview</h1><span class="status info">Demo</span></header>
   <p>Preview sample orders with the Amazon demo connector.</p>
-  <button mat-raised-button color="primary" (click)="loadPreview()" [disabled]="isLoading">
+  <button mat-flat-button color="primary" (click)="loadPreview()" [disabled]="isLoading">
     {{ isLoading ? "Loading orders" : "Load sample orders" }}
   </button>
   <mat-progress-bar mode="indeterminate" *ngIf="isLoading"></mat-progress-bar>

@@ -1,111 +1,87 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap');
-@import '@angular/material/prebuilt-themes/indigo-pink.css';
+@use '@angular/material' as mat;
+@use './workspace';
 
-:root {
-  --bg: #050f24;
-  --surface: #0b1a34;
-  --surface-soft: #112444;
-  --text: #e8f0ff;
-  --text-muted: #8ea6c9;
-  --line: #1f355a;
-  --brand: #2563eb;
-  --brand-2: #06b6d4;
-  --accent: #f59e0b;
-  --success: #10b981;
-  --danger: #ef4444;
-  --shadow: 0 24px 50px rgba(2, 9, 24, 0.48);
-  --radius: 14px;
+html {
+  color-scheme: light;
+  --primary:#635bff; --hover:#5145cd; --sidebar:#f7f8fa;
+  --bg:#fff; --surface:#fff; --soft:#f7f8fa; --line:#e3e8ee;
+  --text:#1a1f36; --secondary:#697386; --muted:#52637a; --edge:#b7c4d5;
+  --success:#16a34a; --warning:#d97706; --error:#dc2626;
+  --positive:#12703a; --caution:#984907; --link:#5145cd; --focus:#635bff;
+  --blue-soft:#f1f0ff; --green-soft:#ecfdf3; --amber-soft:#fff7e5; --red-soft:#fff1f2;
+  --aqua:#0d9488; --radius:6px; --space:4px; --gutter:clamp(24px,3vw,48px);
+  --font:Inter,"Segoe UI",system-ui,sans-serif;
+  @include mat.theme((color: mat.$azure-palette, typography: (plain-family: var(--font),brand-family: var(--font)),density:-3));
+  --mat-sys-primary:var(--link); --mat-sys-on-surface:var(--text);
+  --mat-sys-on-surface-variant:var(--muted); --mat-sys-surface:var(--surface);
+  --mat-sys-surface-container:var(--surface); --mat-sys-surface-container-low:var(--surface);
+  --mat-sys-surface-container-high:var(--surface); --mat-sys-surface-container-highest:var(--soft);
+  --mat-sys-outline:var(--edge); --mat-sys-outline-variant:var(--line); --mat-sys-error:var(--error);
 }
-
-html,
-body {
-  height: 100%;
+html[data-theme=dark] {
+  color-scheme:dark;
+  --sidebar:#101929; --bg:#0b1220; --surface:#152033; --soft:#1f2d43; --line:#314158; --edge:#63748b;
+  --text:#f1f5f9; --secondary:#a3b4cb; --muted:#b4c3d7; --focus:#b7b4ff;
+  --positive:#86efac; --caution:#fcd58b; --link:#b7b4ff; --error:#fda4af; --aqua:#5eead4;
+  --blue-soft:#2a2b56; --green-soft:#123930; --amber-soft:#422f18; --red-soft:#492332;
 }
-
-body {
-  margin: 0;
-  color: var(--text);
-  font-family: 'Manrope', 'Segoe UI', sans-serif;
-  background:
-    radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.2) 0, rgba(37, 99, 235, 0) 33%),
-    radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.16) 0, rgba(6, 182, 212, 0) 35%),
-    var(--bg);
+html,body {min-height:100%; margin:0}
+body {font:400 14px/1.5 var(--font); color:var(--text); background:var(--bg); -webkit-font-smoothing:antialiased}
+*,*::before,*::after {box-sizing:border-box}
+h1,h2,h3,h4,p {margin:0}
+h1,h2,h3,h4 {font-weight:650;line-height:1.3;color:var(--text)}
+h1,.connector-container>h2 {font-size:25px;letter-spacing:-.6px}
+h2 {font-size:18px;letter-spacing:-.25px}
+h3,h4 {font-size:15px}
+a {color:var(--link);text-decoration:none}
+a:hover {text-decoration:underline}
+button,input,textarea,select {font:inherit}
+button {cursor:pointer}
+button:disabled {cursor:not-allowed}
+:focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+:where(input[type=checkbox]) {width:16px;height:16px;accent-color:var(--primary);cursor:pointer}
+small,.muted {font-size:13px;color:var(--muted)}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fa {line-height:1}
+.action,.icon-btn,.control {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;
+  padding:7px 12px;border-radius:5px;border:1px solid var(--edge);background:var(--surface);
+  color:var(--text);font-size:14px;line-height:20px;max-width:100%;
 }
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
-  letter-spacing: 0.01em;
+.action,.icon-btn {font-weight:550;white-space:nowrap}
+.icon-btn {background:transparent;border-color:transparent;color:var(--muted);width:36px;padding:0;font-size:17px}
+.action:hover,.icon-btn:hover {background:var(--soft);color:var(--text);text-decoration:none}
+.action.primary,body .mat-mdc-unelevated-button:not(:disabled),body .mat-mdc-raised-button.mat-primary:not(:disabled) {color:white;background:var(--primary);font-weight:600;border-color:var(--primary)}
+.action.primary:hover,body .mat-mdc-unelevated-button:not(:disabled):hover {background:var(--hover)}
+.action:disabled {opacity:.55}
+.control {min-width:0;font-weight:400;justify-content:start}
+.control:focus {outline:2px solid var(--focus);outline-offset:1px}
+.control::placeholder {color:var(--muted)}
+body .mat-mdc-card,.panel {display:block;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px #1a1f3606;color:var(--text)}
+body :is(.mat-mdc-button-base,.mat-mdc-menu-panel,.mat-mdc-dialog-surface) {border-radius:var(--radius);letter-spacing:0}
+body .mat-mdc-button-base {font-size:14px;font-weight:550;box-shadow:none}
+body .mat-mdc-form-field {min-width:0;width:100%;font-size:14px;--mat-form-field-outlined-container-shape:6px;--mat-form-field-outlined-label-text-size:14px;--mat-form-field-container-text-size:14px;--mat-form-field-container-text-tracking:0}
+body .mat-mdc-form-field-error {font-size:12px;line-height:18px}
+body .mat-mdc-form-field-subscript-wrapper {letter-spacing:0}
+body .mat-mdc-dialog-container {--mat-dialog-container-shape:8px}
+body .mat-mdc-snack-bar-container {--mat-snack-bar-container-shape:8px}
+body .mat-mdc-option,body .mat-mdc-select {font-size:14px}
+body .mat-mdc-card-title {font-size:17px;font-weight:600;letter-spacing:0}
+body .mat-mdc-card-header {padding:16px}
+body .mat-mdc-card-content {min-width:0}
+.status {
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:4px;line-height:18px;
+  color:var(--muted);background:var(--soft);font-size:12px;font-weight:600;white-space:nowrap;
+  &::before {content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+  &[data-state=pending i],&[data-state=on_hold i],&.warn {background:var(--amber-soft);color:var(--caution)}
+  &[data-state=processing i],&[data-state=packed i],&.info {background:var(--blue-soft);color:var(--link)}
+  &[data-state=delivered i],&[data-state=shipped i],&.ok {background:var(--green-soft);color:var(--positive)}
+  &[data-state=cancelled i],&.bad {background:var(--red-soft);color:var(--error)}
 }
-
-.mat-mdc-card,
-mat-card {
-  background: rgba(11, 26, 52, 0.94) !important;
-  color: var(--text) !important;
-  border: 1px solid var(--line);
-  border-radius: var(--radius) !important;
-  box-shadow: none !important;
+@media(max-width:767px){
+  html {--gutter:16px}
+  h1,.connector-container>h2 {font-size:24px}
+  .action,.icon-btn,.control,body .mat-mdc-button-base {min-height:44px}
+  .control,body .mat-mdc-form-field input {font-size:16px}
 }
-
-.mat-mdc-table,
-table.mat-mdc-table {
-  background: transparent !important;
-}
-
-.mat-mdc-header-row,
-.mat-mdc-row {
-  border-bottom-color: var(--line) !important;
-}
-
-.mat-mdc-header-cell {
-  color: #9db3d5 !important;
-  text-transform: uppercase;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
-
-.mat-mdc-cell {
-  color: #d8e5fa !important;
-}
-
-.mdc-text-field--filled:not(.mdc-text-field--disabled) {
-  background-color: rgba(18, 36, 68, 0.95) !important;
-}
-
-.mat-mdc-form-field .mat-mdc-floating-label,
-.mat-mdc-form-field .mdc-text-field__input {
-  color: #d6e6ff !important;
-}
-
-.mat-mdc-form-field .mat-mdc-input-element,
-.mat-mdc-form-field input.mat-mdc-input-element,
-.mat-mdc-form-field textarea.mat-mdc-input-element {
-  color: #eaf2ff !important;
-  -webkit-text-fill-color: #eaf2ff !important;
-}
-
-.mat-mdc-form-field .mat-mdc-input-element::placeholder {
-  color: #8fa7ca !important;
-  opacity: 1;
-}
-
-.mat-mdc-paginator,
-.mat-mdc-paginator-container {
-  background: rgba(11, 26, 52, 0.94) !important;
-  color: var(--text) !important;
-}
-
-.mat-mdc-paginator {
-  border-top: 1px solid var(--line);
-}
-
-.mat-mdc-paginator .mat-mdc-select-value,
-.mat-mdc-paginator .mat-mdc-select-min-line,
-.mat-mdc-paginator .mat-mdc-paginator-range-label,
-.mat-mdc-paginator .mat-mdc-icon-button {
-  color: #d8e5fa !important;
-}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after {transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}

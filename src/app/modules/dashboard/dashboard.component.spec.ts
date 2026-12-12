@@ -1,3 +1,4 @@
+import { RouterTestingModule } from '@angular/router/testing';
 import { MatTableModule } from '@angular/material/table';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { DashboardComponent } from './dashboard.component';
@@ -15,8 +16,10 @@ describe('DashboardComponent', () => {
   let mockFirestore: any;
 
   beforeEach(waitForAsync(() => {
-    mockDashboardService = jasmine.createSpyObj('DashboardService', ['getOrderSummaryData', 'getMonthlySalesAndOrdersData', 'getMonthlyCogsAndRevenue', 'getSalesByProductData', 'cards']);
+    mockDashboardService = jasmine.createSpyObj('DashboardService', ['getRecentOrders','getChannelBreakdownData','getOrderSummaryData', 'getMonthlySalesAndOrdersData', 'getMonthlyCogsAndRevenue', 'getSalesByProductData', 'cards']);
     // Setup default return values for DashboardService methods
+    mockDashboardService.getRecentOrders.and.returnValue(of({data:[]}));
+    mockDashboardService.getChannelBreakdownData.and.returnValue(of({items:[]}));
     mockDashboardService.getOrderSummaryData.and.returnValue(of({}));
     mockDashboardService.getMonthlySalesAndOrdersData.and.returnValue(of({}));
     mockDashboardService.getMonthlyCogsAndRevenue.and.returnValue(of({}));
@@ -31,7 +34,7 @@ describe('DashboardComponent', () => {
 
 
     TestBed.configureTestingModule({
-      imports: [MatTableModule],
+      imports: [RouterTestingModule, MatTableModule],
       declarations: [ DashboardComponent ], // Assuming DashboardComponent is NOT standalone based on .ts file
       providers: [
         { provide: DashboardService, useValue: mockDashboardService },

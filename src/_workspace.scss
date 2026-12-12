@@ -1,0 +1,67 @@
+.page,.connector-container {display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.page-head,.panel-head,.toolbar,.actions,.form-actions,.cluster {
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0
+}
+.page-head,.panel-head {justify-content:space-between}
+.page-head p,.panel-head p {margin-top:4px;color:var(--muted);font-size:13px}
+.panel-head,.toolbar,.form-actions {padding:16px 0}
+.toolbar {gap:8px}
+.toolbar .search {flex:1 1 200px;max-width:360px}
+.search {position:relative;min-width:0}
+.search .fa {position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--secondary)}
+.search input.control {padding-left:36px;width:100%}
+.actions {gap:8px}
+.push {margin-left:auto}
+.empty,.loading-wrap {padding:32px 16px;display:grid;justify-items:center;gap:8px;text-align:center;color:var(--muted)}
+.empty>.fa {font-size:24px;color:var(--secondary)}
+.error,.success,.success-messages,.error-messages {padding:12px 16px;border-radius:6px;color:var(--error);background:var(--red-soft);overflow-wrap:anywhere}
+.success,.success-messages {color:var(--positive);background:var(--green-soft)}
+.scroll-table {max-width:100%;overflow:auto;border-radius:0}
+.scroll-table:focus-visible {outline-offset:-3px}
+body table.mat-mdc-table,.data-table {width:100%;background:transparent;border-collapse:collapse;white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+body .mat-mdc-table {--mat-table-row-item-container-height:44px;--mat-table-header-container-height:40px}
+body .comfortable .mat-mdc-table {--mat-table-row-item-container-height:56px}
+body .mat-mdc-table .mat-mdc-header-cell,.data-table th {background:var(--soft);font-size:12px;color:var(--muted);font-weight:600;border-block:1px solid var(--line);height:40px;padding:0 16px;letter-spacing:0}
+body .mat-mdc-table .mat-mdc-cell,.data-table td {color:var(--text);border-bottom:1px solid var(--line);font-size:13px;padding:6px 16px;letter-spacing:0}
+.data-table td {height:44px}
+body .mat-mdc-row:hover,.data-table tbody tr:hover {background:var(--bg)}
+body .mat-mdc-row.selected {background:var(--blue-soft)}
+body .mat-mdc-paginator-page-size-label {white-space:nowrap}
+body .mat-mdc-paginator {background:transparent;color:var(--muted);border-radius:8px}
+body .mat-mdc-paginator-container {min-height:52px;gap:4px}
+body .mat-mdc-paginator-range-label {margin:0 8px}
+.num {text-align:right}
+.data-table th.num {text-align:right}
+.form-panel {padding:20px 0 12px;border-top:1px solid var(--line)}
+.form-panel>h2 {margin-bottom:20px;font-size:16px}
+.field-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));column-gap:16px;row-gap:8px}
+.form-actions {border-top:1px solid var(--line);justify-content:flex-end;gap:8px}
+.form-page {max-width:1024px;margin:0}
+.listing {min-width:0}
+@media(max-width:767px) {
+  .page,.connector-container {gap:16px}
+  .toolbar,.panel-head,.form-actions,.form-panel {padding:12px 0}
+  .toolbar .search {max-width:none;flex-basis:100%}
+  body .mat-mdc-table .mat-mdc-cell,.data-table td {padding:8px 12px}
+  .page-head .actions {width:100%}
+}
+
+
+.connector-container {
+  max-width:1080px;
+  >button {justify-self:start}
+  .sync-section {display:flex;gap:8px;flex-wrap:wrap}
+  .mat-mdc-button-base {height:auto;min-height:38px;padding-block:8px}
+  .mat-mdc-card {box-shadow:none;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;margin:0!important}
+  .mat-mdc-card-header,.mat-mdc-card-content,.mat-mdc-card-actions {padding-inline:0}
+  .mat-mdc-card-actions {gap:8px;flex-wrap:wrap}
+  .results-section,.integration-details,.sync-info {padding:16px;border-radius:6px;background:var(--soft);overflow-wrap:anywhere}
+  h3,h4 {margin-bottom:8px}
+  .list-group-item {background:var(--surface);color:var(--text);border-color:var(--line);overflow-wrap:anywhere}
+  .carrier-logo {max-width:56px;margin:0 8px}
+  >ul {padding:0;list-style:none}
+  >ul>li {padding:12px 0;border-bottom:1px solid var(--line)}
+  .text-muted {color:var(--muted)!important}
+  [role=alert] {color:var(--error)}
+  .row {--bs-gutter-x:16px}
+}

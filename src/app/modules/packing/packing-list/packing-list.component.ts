@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, of, map } from 'rxjs';
 import { PackingItem, PackingStatus } from '../../model/packing-item.model';
 import { PackingQueueService } from '../../services/packing-queue.service';
 import { MatSelect } from '@angular/material/select';
@@ -14,15 +14,14 @@ import { ProductService } from '../../services/product.service';
 })
 export class PackingListComponent {
   packingItems$: Observable<PackingItem[]>;
-  displayedColumns: string[] = [
-    'creationDate',
-    'orderId',
-    'productName',
-    'quantityToPack',
-    'customerName',
-    'status',
-    'actions'
-  ];
+  readonly columns = {reference:'Order number',product:'Product',sku:'SKU',quantity:'Qty',customer:'Customer',date:'Created',status:'Status',actions:'Change status'};
+  readonly rows$: Observable<ReturnType<PackingListComponent['toRow']>[]>;
+  private toRow(item: PackingItem) {
+    return {
+      id:item.id, reference:item.externalOrderId || item.orderId, product:item.productName, sku:item.productId,
+      quantity:item.quantityToPack,customer:item.customerName,date:item.creationDate?.toDate(),status:item.status,item
+    };
+  }
 
   loadError = false;
   sku = '';
@@ -40,6 +39,7 @@ export class PackingListComponent {
         return of([]);
       })
     );
+    this.rows$ = this.packingItems$.pipe(map(items => items.map(item => this.toRow(item))));
   }
 
   availableStatuses(status: PackingStatus): PackingStatus[] {
@@ -78,6 +78,10 @@ export class PackingListComponent {
         return;
     }
 
+    if (newStatus === 'cancelled' && !window.confirm('Cancel this packing item for ' + item.productName + '?')) {
+      if (select) select.value = item.status;
+      return;
+    }
     try {
       await this.packingQueueService.updatePackingItemStatus(item.id, newStatus);
       this.showMessage(`Item ${item.productName} (Order: ${item.orderId}) status updated to ${newStatus}.`);

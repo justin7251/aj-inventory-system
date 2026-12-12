@@ -1,3 +1,5 @@
+import { AuthService } from '../../services/auth.service';
+import { of } from 'rxjs';
 import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
 import { DefaultComponent } from './default.component';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -11,6 +13,7 @@ describe('DefaultComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
+      providers: [{provide: AuthService, useValue: {currentUser$: of(null)}}],
       declarations: [ DefaultComponent ], // DefaultComponent is NOT standalone
       imports: [
         NoopAnimationsModule, // For Material animations

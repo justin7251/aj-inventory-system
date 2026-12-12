@@ -1,3 +1,4 @@
+import { SharedModule } from '../../shared/shared.module';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
@@ -16,7 +17,7 @@ describe('OrderComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [MatCardModule, MatTableModule, MatPaginatorModule, RouterTestingModule, NoopAnimationsModule],
+      imports: [SharedModule,MatCardModule, MatTableModule, MatPaginatorModule, RouterTestingModule, NoopAnimationsModule],
       declarations: [ OrderComponent ],
       providers: [
         { provide: OrderService, useValue: { getAllOrders: () => of([{ id: 'order-id', customer_name: 'Buyer', ebayOrderNumber: '12-34567-89012', status: 'Pending' }]) } },

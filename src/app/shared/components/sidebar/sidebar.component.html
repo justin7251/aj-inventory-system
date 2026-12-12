@@ -1,47 +1,31 @@
-<div class="sidebar-shell">
-    <div class="brand-row">
-        <div class="brand-icon"><mat-icon>inventory_2</mat-icon></div>
-        <span class="brand-text">AJ Fulfillment</span>
+<div class="side" [class.rail]="collapsed">
+  <div class="brand">
+    <a routerLink="/" aria-label="AJ Fulfillment dashboard" (click)="navigate.emit()">
+      <img src="assets/mark.svg" alt="" width="32" height="32"><span *ngIf="!collapsed">AJ Fulfillment</span>
+    </a>
+    <button *ngIf="mobile" class="icon-btn" aria-label="Close navigation" (click)="toggle.emit()"><i class="fa fa-times"></i></button>
+  </div>
+  <nav aria-label="Main">
+    <section *ngFor="let section of sections">
+      <h2 [class.sr-only]="collapsed">{{section.title}}</h2>
+      <div class="nav-row" *ngFor="let link of section.links" [class.active]="route.path === link.path || route.parent?.path === link.path">
+        <a [routerLink]="link.path" [attr.aria-current]="route.path === link.path ? 'page' : null"
+           [attr.aria-label]="link.name" [title]="link.name" (click)="navigate.emit()">
+          <i aria-hidden="true" [class]="'fa fa-' + link.icon"></i><span *ngIf="!collapsed">{{link.name}}</span>
+        </a>
+        <button *ngIf="link.path === '/integrations' && !collapsed" class="icon-btn" aria-label="Toggle connectors"
+          [attr.aria-expanded]="showConnectors" (click)="showConnectors = !showConnectors">
+          <i class="fa" [class.fa-angle-down]="!showConnectors" [class.fa-angle-up]="showConnectors"></i>
+        </button>
+      </div>
+    </section>
+    <div class="nested" *ngIf="showConnectors && !collapsed">
+      <a *ngFor="let link of connectors" [routerLink]="link.path" (click)="navigate.emit()"
+         [attr.aria-current]="route.path === link.path ? 'page' : null">{{link.name}}</a>
     </div>
-
-    <mat-nav-list>
-        <a class="side-menu" mat-list-item routerLinkActive="list-item-active" [routerLinkActiveOptions]="{exact:true}" routerLink="/">
-            <mat-icon>dashboard</mat-icon>
-            <span>Dashboard</span>
-        </a>
-        <a class="side-menu" mat-list-item routerLinkActive="list-item-active" routerLink="/order">
-            <mat-icon>shopping_bag</mat-icon>
-            <span>Orders</span>
-        </a>
-        <a class="side-menu" mat-list-item routerLinkActive="list-item-active" routerLink="/items">
-            <mat-icon>inventory_2</mat-icon>
-            <span>Inventory</span>
-        </a>
-        <a class="side-menu" mat-list-item routerLinkActive="list-item-active" routerLink="/packing">
-            <mat-icon>local_shipping</mat-icon>
-            <span>Shipping</span>
-        </a>
-        <a class="side-menu" mat-list-item routerLinkActive="list-item-active" routerLink="/integrations">
-            <mat-icon>analytics</mat-icon>
-            <span>Integrations</span>
-        </a>
-        <a class="side-menu muted" mat-list-item>
-            <mat-icon>settings</mat-icon>
-            <span>Settings</span>
-        </a>
-        <a class="side-menu muted" mat-list-item>
-            <mat-icon>help_outline</mat-icon>
-            <span>Support</span>
-        </a>
-    </mat-nav-list>
-
-    <div class="spacer"></div>
-
-    <div class="profile-row">
-        <div class="avatar">AJ</div>
-        <div>
-            <p>Alex Henderson</p>
-            <small>Enterprise Admin</small>
-        </div>
-    </div>
+  </nav>
+  <button class="collapse-btn" *ngIf="!mobile" (click)="toggle.emit()" [attr.aria-label]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+    <i class="fa" [class.fa-angle-double-left]="!collapsed" [class.fa-angle-double-right]="collapsed"></i>
+    <span *ngIf="!collapsed">Collapse sidebar</span>
+  </button>
 </div>

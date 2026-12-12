@@ -63,6 +63,7 @@ export class ProductFormComponent implements OnInit {
 
   async addProduct(): Promise<void> {
     if (this.productForm.invalid || this.saving) {
+      this.productForm.markAllAsTouched();
       return;
     }
     this.saving = true;

@@ -1,3 +1,4 @@
+import { RouterTestingModule } from '@angular/router/testing';
 import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,6 +23,7 @@ describe('ProductFormComponent', () => {
       declarations: [ProductFormComponent],
       imports: [MatCardModule, MatInputModule, MatFormFieldModule,
         ReactiveFormsModule,
+        RouterTestingModule,
         MatChipsModule,
         NoopAnimationsModule,
         MatDialogModule // Add MatDialogModule here

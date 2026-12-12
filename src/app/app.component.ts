@@ -1,3 +1,4 @@
+import { Appearance } from './shared/appearance';
 import { Component } from '@angular/core';
 
 @Component({
@@ -7,5 +8,6 @@ import { Component } from '@angular/core';
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent {
+  constructor(readonly appearance: Appearance) {}
   title = 'AJ Inventory System';
 }

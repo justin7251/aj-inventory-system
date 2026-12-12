@@ -1,6 +1,7 @@
-mat-form-field {
-    margin: 0 10px;
-}
-.btn_wrapper button {
-    margin: 0 10px;
-}
+.address {margin-top:8px}
+.line {display:grid;grid-template-columns:minmax(160px,1fr) 116px 144px minmax(84px,auto) 40px;gap:12px;align-items:start}
+.line span {padding-top:12px;text-align:right;font-weight:550}
+.line button:hover {color:var(--error)}
+.form-actions strong {font-size:18px;margin-right:16px}
+@media(max-width:960px){.line {grid-template-columns:1fr 1fr 44px;gap:4px 8px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.line mat-form-field:first-child {grid-column:span 2}.line button {grid-area:1/3}.line span {grid-column:span 2;padding:0 0 12px;text-align:left}}

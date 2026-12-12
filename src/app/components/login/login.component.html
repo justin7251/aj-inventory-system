@@ -1,28 +1,19 @@
-<div>
-  <h2>Login</h2>
-  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-    <div>
-      <label for="email">Email:</label>
-      <input id="email" type="email" formControlName="email">
-      <div *ngIf="loginForm.get('email')?.invalid && (loginForm.get('email')?.dirty || loginForm.get('email')?.touched)">
-        <small *ngIf="loginForm.get('email')?.errors?.['required']">Email is required.</small>
-        <small *ngIf="loginForm.get('email')?.errors?.['email']">Invalid email format.</small>
-      </div>
-    </div>
-    <div>
-      <label for="password">Password:</label>
-      <input id="password" type="password" formControlName="password">
-      <div *ngIf="loginForm.get('password')?.invalid && (loginForm.get('password')?.dirty || loginForm.get('password')?.touched)">
-        <small *ngIf="loginForm.get('password')?.errors?.['required']">Password is required.</small>
-      </div>
-    </div>
-    <button type="submit" [disabled]="loginForm.invalid">Login</button>
-    <button type="button" [disabled]="loginForm.invalid" (click)="onRegister()">Register</button>
-    <div *ngIf="errorMessage">
-      <p style="color: red;">{{ errorMessage }}</p>
-    </div>
-    <div *ngIf="successMessage">
-      <p style="color: green;">{{ successMessage }}</p>
-    </div>
-  </form>
-</div>
+<main>
+  <section class="panel" aria-labelledby="login-title">
+    <div class="brand"><img src="assets/mark.svg" width="36" height="36" alt="">AJ Fulfillment</div>
+    <h1 id="login-title">Sign in</h1>
+    <p>Manage orders, inventory and packing.</p>
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <label for="email">Email address</label>
+      <input id="email" class="control" type="email" formControlName="email" autocomplete="username" placeholder="name@company.com" required aria-describedby="email-error">
+      <small id="email-error" *ngIf="loginForm.get('email')?.invalid && loginForm.get('email')?.touched">Enter a valid email address.</small>
+      <label for="password">Password</label>
+      <input id="password" class="control" type="password" formControlName="password" autocomplete="current-password" required>
+      <small *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">Enter your password.</small>
+      <div class="error" *ngIf="errorMessage" role="alert">{{errorMessage}}</div>
+      <div class="success" *ngIf="successMessage" role="status">{{successMessage}}</div>
+      <button class="action primary" type="submit" [disabled]="loginForm.invalid">Sign in</button>
+      <button class="action" type="button" [disabled]="loginForm.invalid" (click)="onRegister()">Create account</button>
+    </form>
+  </section>
+</main>

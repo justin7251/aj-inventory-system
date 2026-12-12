@@ -1,3 +1,4 @@
+import { RouterTestingModule } from '@angular/router/testing';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +13,7 @@ describe('HeaderComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [MatMenuModule, MatToolbarModule, MatIconModule, MatButtonModule],
+      imports: [RouterTestingModule, MatMenuModule, MatToolbarModule, MatIconModule, MatButtonModule],
       declarations: [ HeaderComponent ]
     })
     .compileComponents();

@@ -1,33 +1,13 @@
-<div class="low-stock-container">
-  <h2>Low Stock Products (Threshold: {{ threshold }})</h2>
-
-  <ng-container *ngIf="(lowStockProducts$ | async) as products; else loadingOrNoProducts">
-    <table *ngIf="products.length > 0; else noProductsTemplate" class="table table-striped">
-      <thead>
-        <tr>
-          <th>Product Name</th>
-          <th>Quantity</th>
-          <th>Price</th>
-          <th>Product No</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let product of products">
-          <td>{{ product.product_name }}</td>
-          <td>{{ product.quantity }}</td>
-          <td>{{ product.price | currency:'USD':'symbol':'1.2-2' }}</td>
-          <td>{{ product.product_no }}</td>
-        </tr>
-      </tbody>
-    </table>
+<section>
+  <div class="panel-head"><h2>Low stock</h2><a routerLink="/items">Inventory →</a></div>
+  <ng-container *ngIf="lowStockProducts$ | async as products; else loading">
+    <p class="muted" *ngIf="!products.length && !error">No products at or below {{threshold}} units.</p>
+    <p role="alert" class="error" *ngIf="error">Unable to load stock levels.</p>
+    <div class="stock" *ngFor="let product of products | slice:0:8">
+      <div>{{product.product_name}}<small>{{product.product_no}}</small></div>
+      <span class="status" [class.bad]="!product.quantity" [class.warn]="product.quantity">{{product.quantity ? product.quantity+' left' : 'Out of stock'}}</span>
+    </div>
+    <a *ngIf="products.length>8" routerLink="/items">Review remaining products in inventory</a>
   </ng-container>
-
-  <ng-template #loadingOrNoProducts>
-    <!-- You can add a loading indicator here if needed -->
-    <p>Loading products or no products to display...</p>
-  </ng-template>
-
-  <ng-template #noProductsTemplate>
-    <p>No products are currently low on stock (below or equal to {{ threshold }} items).</p>
-  </ng-template>
-</div>
+  <ng-template #loading><p role="status">Loading stock levels…</p></ng-template>
+</section>

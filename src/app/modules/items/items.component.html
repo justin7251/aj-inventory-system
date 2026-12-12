@@ -1,33 +1,23 @@
-<section class="inventory-shell">
-  <header class="title-group">
-    <div>
-      <p class="crumb">HOME  >  INVENTORY</p>
-      <h1 class="mat-h1">Inventory</h1>
-    </div>
-    <div class="button-group">
-      <a mat-flat-button routerLink="/product_form">Add product</a>
-      <button mat-flat-button color="primary" (click)="openBarcodeScanner()">Scan Barcode</button>
-      <button mat-stroked-button (click)="clearFilter()" *ngIf="barcodeFilter">Clear Filter</button>
+<section class="page">
+  <header class="page-head">
+    <div><h1>Inventory</h1><p>{{tableData.length | number}} SKUs &middot; {{visibleStock | number}} units {{barcodeFilter ? "in scanned results" : "in stock"}}</p></div>
+    <div class="actions">
+      <button class="action" (click)="openBarcodeScanner()"><i class="fa fa-barcode" aria-hidden="true"></i>Scan barcode</button>
+      <a class="action primary" routerLink="/product_form"><i class="fa fa-plus" aria-hidden="true"></i>Add product</a>
     </div>
   </header>
-
-  <div class="metric-grid">
-    <mat-card class="metric-card">
-      <p>Total SKUs</p>
-      <h3>{{ tableData.length }}</h3>
-    </mat-card>
-    <mat-card class="metric-card">
-      <p>Filtered</p>
-      <h3>{{ filteredTableData.length }}</h3>
-    </mat-card>
-    <mat-card class="metric-card">
-      <p>Visible Stock</p>
-      <h3>{{ visibleStock }}</h3>
-    </mat-card>
-  </div>
-
-  <p *ngIf="loadError" role="alert">The product catalog could not be loaded.</p>
-  <mat-card class="table-shell">
-    <app-widget-table [tableData]="filteredTableData" [columnHeader]="columnHeader"></app-widget-table>
-  </mat-card>
+  <p *ngIf="loadError" role="alert" class="error">The product catalog could not be loaded.</p>
+  <div class="panel empty" *ngIf="loading" role="status">Loading inventory…</div>
+  <ng-container *ngIf="!loading && !loadError">
+    <div class="listing">
+      <app-widget-table [tableData]="rows" [columnHeader]="columnHeader" [cells]="{status:badge,price:price,product_no:sku}"
+        [statuses]="['In stock','Low stock','Out of stock']" label="Inventory" placeholder="Search SKU, product or barcode"
+        [emptyMessage]="barcodeFilter ? 'No product matches this barcode.' : 'Add a product to start tracking inventory.'">
+        <button class="action" *ngIf="barcodeFilter" (click)="clearFilter()">{{barcodeFilter}} × Clear scan</button>
+      </app-widget-table>
+    </div>
+  </ng-container>
+  <ng-template #badge let-row><span class="status" [class.ok]="row.quantity > 10" [class.warn]="row.quantity > 0 && row.quantity <= 10" [class.bad]="row.quantity <= 0">{{row.status}}</span></ng-template>
+  <ng-template #price let-row>{{row.price | currency}}</ng-template>
+  <ng-template #sku let-row><strong>{{row.product_no}}</strong></ng-template>
 </section>

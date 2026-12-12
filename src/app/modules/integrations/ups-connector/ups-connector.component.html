@@ -1,8 +1,8 @@
 <div class="connector-container">
-  <h2>UPS Shipping Integration</h2>
+  <header class="page-head"><h1>UPS Shipping Integration</h1><span class="status info">Demo</span></header>
 
   <!-- Error Messages -->
-  <div *ngIf="errorMessages.length > 0" class="error-messages alert alert-danger">
+  <div *ngIf="errorMessages.length > 0" role="alert" class="error-messages alert alert-danger">
     <h4>Errors:</h4>
     <ul>
       <li *ngFor="let msg of errorMessages">{{ msg }}</li>
@@ -17,13 +17,13 @@
     <mat-card-content [formGroup]="rateForm">
       <div class="row">
         <div class="col-md-6">
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Shipper Postal Code</mat-label>
             <input matInput formControlName="shipperPostalCode">
           </mat-form-field>
         </div>
         <div class="col-md-6">
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Shipper Country Code</mat-label>
             <input matInput formControlName="shipperCountryCode">
           </mat-form-field>
@@ -31,13 +31,13 @@
       </div>
       <div class="row">
         <div class="col-md-6">
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Recipient Postal Code</mat-label>
             <input matInput formControlName="recipientPostalCode">
           </mat-form-field>
         </div>
         <div class="col-md-6">
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Recipient Country Code</mat-label>
             <input matInput formControlName="recipientCountryCode">
           </mat-form-field>
@@ -45,13 +45,13 @@
       </div>
       <div class="row">
         <div class="col-md-6">
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Package Weight</mat-label>
             <input matInput type="text" formControlName="packageWeight"> <!-- UPS API often uses string for weight -->
           </mat-form-field>
         </div>
         <div class="col-md-6">
-          <mat-form-field appearance="fill" class="w-100">
+          <mat-form-field appearance="outline" class="w-100">
             <mat-label>Weight Units</mat-label>
             <mat-select formControlName="packageWeightUnits">
               <mat-option value="LBS">LBS</mat-option>
@@ -60,8 +60,8 @@
           </mat-form-field>
         </div>
       </div>
-      <button mat-raised-button color="primary" (click)="getRates()" [disabled]="isLoadingRates || rateForm.invalid">
-        <mat-icon>calculate</mat-icon>
+      <button mat-flat-button color="primary" (click)="getRates()" [disabled]="isLoadingRates || rateForm.invalid">
+
         {{ isLoadingRates ? 'Calculating...' : 'Get UPS Rates' }}
       </button>
     </mat-card-content>
@@ -86,7 +86,7 @@
     </mat-card-header>
     <mat-card-content [formGroup]="labelForm">
       <p class="text-muted small">Uses address/weight from "Get Rates" form for this mock. Select a service.</p>
-       <mat-form-field appearance="fill" class="w-100">
+       <mat-form-field appearance="outline" class="w-100">
             <mat-label>UPS Service</mat-label>
             <mat-select formControlName="serviceCode">
               <mat-option *ngFor="let service of upsServiceCodes" [value]="service.Code">
@@ -94,8 +94,8 @@
               </mat-option>
             </mat-select>
         </mat-form-field>
-      <button mat-raised-button color="accent" (click)="createLabel()" [disabled]="isLoadingLabel || labelForm.invalid || rateForm.invalid">
-        <mat-icon>receipt_long</mat-icon>
+      <button mat-stroked-button color="accent" (click)="createLabel()" [disabled]="isLoadingLabel || labelForm.invalid || rateForm.invalid">
+
         {{ isLoadingLabel ? 'Creating...' : 'Create UPS Label' }}
       </button>
     </mat-card-content>
@@ -118,12 +118,12 @@
       <mat-card-title>Track UPS Package</mat-card-title>
     </mat-card-header>
     <mat-card-content [formGroup]="trackingForm">
-      <mat-form-field appearance="fill" class="w-100">
+      <mat-form-field appearance="outline" class="w-100">
         <mat-label>Tracking Number</mat-label>
         <input matInput formControlName="trackingNumber">
       </mat-form-field>
-      <button mat-raised-button color="warn" (click)="trackPackage()" [disabled]="isLoadingTracking || trackingForm.invalid">
-        <mat-icon>pin_drop</mat-icon>
+      <button mat-stroked-button color="warn" (click)="trackPackage()" [disabled]="isLoadingTracking || trackingForm.invalid">
+
         {{ isLoadingTracking ? 'Tracking...' : 'Track UPS Package' }}
       </button>
     </mat-card-content>

@@ -99,6 +99,8 @@ export class OrderFormComponent implements OnInit {
   }
 
   deleteItem(index: number): void {
+    const line = this.itemForms.at(index);
+    if (line.controls.product_no.value && !window.confirm('Remove this item from the order?')) return;
     this.itemForms.removeAt(index);
   }
 
